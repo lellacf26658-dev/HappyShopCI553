@@ -53,6 +53,17 @@ build/
 # ========================
 # Derby database
 # ========================
-happyShopDB/   # Ignore entire Derby DB folder
-*.log          # Optional: ignore Derby log files
-*.lck          # Optional: ignore Derby lock files
+# Ignore entire Derby DB folder (recreate it by running SetDatabase)
+happyShopDB/
+# Optional: ignore Derby log files
+*.log
+# Optional: ignore Derby lock files
+*.lck
+
+# ========================
+# Runtime data
+# ========================
+# Order files and counter (recreate them by running SetOrderFileSystem)
+/orders/
+# Working product images (SetDatabase restores them from images_resetDB/)
+/images/

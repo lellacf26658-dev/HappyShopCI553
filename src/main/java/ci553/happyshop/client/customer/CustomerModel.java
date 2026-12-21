@@ -16,8 +16,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// This class includes TODO comments in addToTrolley() and checkout()
-// indicating possible extension ideas to explore.
+// Extensions implemented here: the organised trolley (see OrganisedTrolley) and
+// flexible search by product ID or keyword (see search() and selectProduct()).
+// The TODO comment in checkOut() marks a remaining extension idea: handling stock shortages.
 public class CustomerModel {
     public CustomerView cusView; //part of MVC
     private DatabaseRW databaseRW; //Interface type, not specific implementation
@@ -142,7 +143,6 @@ public class CustomerModel {
             // Check the database for sufficient stock for all products in the trolley.
             // If any products are insufficient, the update will be rolled back.
             // If all products are sufficient, the database will be updated, and insufficientProducts will be empty.
-            // Note: If the trolley is already organized (merged and sorted), grouping is unnecessary.
             ArrayList<Product> groupedProducts= groupProductsById(trolley.getProducts());
             ArrayList<Product> insufficientProducts= databaseRW.purchaseStocks(groupedProducts);
 

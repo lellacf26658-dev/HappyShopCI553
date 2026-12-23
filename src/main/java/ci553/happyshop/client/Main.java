@@ -80,7 +80,7 @@ public class Main extends Application {
      * Once the components are linked, the customer interface (view) is started.
      *
      * Also creates the RemoveProductNotifier, which tracks the position of the Customer View
-     * and is triggered by the Customer Model when needed (used by the extension helper).
+     * and is triggered by the Customer Model when products are short of stock at checkout.
      */
     private void startCustomerClient(){
 
@@ -95,11 +95,10 @@ public class Main extends Application {
         cusModel.cusView = cusView;
         cusView.start(new Stage());
 
-        // Optional feature: Handling Stock Shortages at Checkout.
-        // Code is commented out for now; students may explore this as an extension.
-        //RemoveProductNotifier removeProductNotifier = new RemoveProductNotifier();
-        //removeProductNotifier.cusView = cusView;
-        //cusModel.removeProductNotifier = removeProductNotifier;
+        // Pop-up used by the model to handle stock shortages at checkout
+        RemoveProductNotifier removeProductNotifier = new RemoveProductNotifier();
+        removeProductNotifier.cusView = cusView;
+        cusModel.removeProductNotifier = removeProductNotifier;
     }
 
     /** The picker GUI, - for staff to pack customer's order,

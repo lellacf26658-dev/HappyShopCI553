@@ -16,11 +16,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// Extensions implemented here: the organised trolley (see OrganisedTrolley) and
-// flexible search by product ID or keyword (see search() and selectProduct()).
-// The TODO comment in checkOut() marks a remaining extension idea: handling stock shortages.
+// Extensions implemented here: the organised trolley (see OrganisedTrolley),
+// flexible search by product ID or keyword (see search() and selectProduct()),
+// and handling stock shortages at checkout (see checkOut() and handleStockShortage()).
 public class CustomerModel {
     public CustomerView cusView; //part of MVC
+    public RemoveProductNotifier removeProductNotifier; // pop-up for stock shortages, injected like cusView
+                                                        // so tests can replace it with a mock; may be null
     private DatabaseRW databaseRW; //Interface type, not specific implementation
                                   //Benefits: Flexibility: Easily change the database implementation.
 
@@ -60,10 +62,12 @@ public class CustomerModel {
      * on the description. Products that are out of stock are left out of the results.
      * If exactly one product is found it is selected automatically; otherwise the
      * customer chooses one from the results list.
+     * Any open stock shortage pop-up is closed, because the customer has moved on.
      *
      * @param query the product ID or keyword typed by the customer
      */
     void search(String query){
+        closeNotifier();
         searchResults.clear();
         selectedProduct = null;
 
@@ -118,7 +122,12 @@ public class CustomerModel {
         return baseInfo + quantityInfo;
     }
 
+    /**
+     * Adds the selected search result to the trolley, or shows a message if nothing is selected.
+     * Any open stock shortage pop-up is closed, because the trolley it describes is changing.
+     */
     void addToTrolley(){
+        closeNotifier();
         if(selectedProduct != null){
             // Add the selected product to the trolley.
             // The OrganisedTrolley merges it with any line that has the same product ID
@@ -137,6 +146,16 @@ public class CustomerModel {
         updateView();
     }
 
+    /**
+     * Checks out the trolley.
+     *
+     * - All products in stock: the stock is reduced, an order is created, the trolley is
+     *   emptied, the receipt is shown and any open stock shortage pop-up is closed.
+     * - Some products short of stock: no stock is changed and no order is created. The short
+     *   products are removed from the trolley and the customer is told in a pop-up, so they
+     *   can check out what is left (see handleStockShortage()).
+     * - Empty trolley: a message is shown and the database is not used.
+     */
     public void checkOut()  {
         if(!trolley.getProducts().isEmpty()){
             // Group the products in the trolley by productId to optimize stock checking
@@ -147,6 +166,7 @@ public class CustomerModel {
             ArrayList<Product> insufficientProducts= databaseRW.purchaseStocks(groupedProducts);
 
             if(insufficientProducts.isEmpty()){ // If stock is sufficient for all products
+                closeNotifier(); // a pop-up from an earlier failed checkout is now out of date
                 //get OrderHub and tell it to make a new Order
                 OrderHub orderHub =OrderHub.getOrderHub();
                 Order theOrder = orderHub.newOrder(trolley.getProducts());
@@ -162,24 +182,8 @@ public class CustomerModel {
                 );
                 System.out.println(receiptContentsText);
             }
-            else{ // Some products have insufficient stock — build an error message to inform the customer
-                StringBuilder errorMsg = new StringBuilder();
-                for(Product p : insufficientProducts){
-                    errorMsg.append("\u2022 "+ p.getProductId()).append(", ")
-                            .append(p.getProductDescription()).append(" (Only ")
-                            .append(p.getStockQuantity()).append(" available, ")
-                            .append(p.getOrderedQuantity()).append(" requested)\n");
-                }
-                clearSearch();
-
-                //TODO
-                // Add the following logic here:
-                // 1. Remove products with insufficient stock from the trolley.
-                // 2. Trigger a message window to notify the customer about the insufficient stock, rather than directly changing displayLaSearchResult.
-                //You can use the provided RemoveProductNotifier class and its showRemovalMsg method for this purpose.
-                //remember close the message window where appropriate (using method closeNotifierWindow() of RemoveProductNotifier class)
-                searchResultProductText = "Checkout failed due to insufficient stock for the following products:\n" + errorMsg.toString();
-                System.out.println("stock is not enough");
+            else{ // Some products have insufficient stock
+                handleStockShortage(insufficientProducts);
             }
         }
         else{
@@ -187,6 +191,68 @@ public class CustomerModel {
             System.out.println("Your trolley is empty");
         }
         updateView();
+    }
+
+    /**
+     * Handles a checkout that failed because some products are short of stock.
+     * Removes those products from the trolley, updates the trolley text,
+     * and tells the customer what was removed in a pop-up.
+     *
+     * @param insufficientProducts the short products, each holding the requested quantity
+     *                             and the latest stock quantity from the database
+     */
+    private void handleStockShortage(List<Product> insufficientProducts){
+        removeFromTrolley(insufficientProducts);
+        trolleyContentsText = trolley.getProducts().isEmpty()
+                ? "Your trolley is empty"
+                : ProductListFormatter.buildString(trolley.getProducts());
+
+        clearSearch(); // stock levels have changed, so old results may be out of date
+        searchResultProductText = "Search for a product to continue shopping.";
+
+        String removalMsg = buildRemovalMsg(insufficientProducts);
+        System.out.println(removalMsg);
+        if(removeProductNotifier != null){
+            removeProductNotifier.showRemovalMsg(removalMsg);
+        }
+    }
+
+    /**
+     * Removes every trolley line whose product ID matches one of the given products.
+     * IDs are compared because purchaseStocks() works on copies, not the trolley's own objects.
+     *
+     * @param productsToRemove the products to take out of the trolley
+     */
+    private void removeFromTrolley(List<Product> productsToRemove){
+        for(Product p : productsToRemove){
+            trolley.getProducts().removeIf(line -> line.getProductId().equals(p.getProductId()));
+        }
+    }
+
+    /**
+     * Builds the pop-up message listing each removed product with its available
+     * and requested quantities.
+     *
+     * @param insufficientProducts the products that were short of stock
+     * @return the message, with one line per product
+     */
+    private String buildRemovalMsg(List<Product> insufficientProducts){
+        StringBuilder msg = new StringBuilder("Removed from your trolley due to insufficient stock:\n");
+        for(Product p : insufficientProducts){
+            msg.append(String.format("\u2022 %s, %s (Only %d available, %d requested)\n",
+                    p.getProductId(), p.getProductDescription(), p.getStockQuantity(), p.getOrderedQuantity()));
+        }
+        return msg.toString();
+    }
+
+    /**
+     * Closes the stock shortage pop-up if a notifier has been set.
+     * The notifier itself ignores the call when its window is not open.
+     */
+    private void closeNotifier(){
+        if(removeProductNotifier != null){
+            removeProductNotifier.closeNotifierWindow();
+        }
     }
 
     /**
@@ -209,7 +275,11 @@ public class CustomerModel {
         return new ArrayList<>(grouped.values());
     }
 
+    /**
+     * Cancels the current trolley: empties it and closes any open stock shortage pop-up.
+     */
     void cancel(){
+        closeNotifier();
         trolley.clear();
         trolleyContentsText ="";
         updateView();

@@ -10,6 +10,7 @@ module ci553.happyshop {
     opens ci553.happyshop.client;
     opens ci553.happyshop.client.customer;
     opens ci553.happyshop.client.login;
+    opens ci553.happyshop.client.shell;
     opens ci553.happyshop.client.picker;
     opens ci553.happyshop.client.orderDashboard;
     opens ci553.happyshop.client.warehouse;

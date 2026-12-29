@@ -330,7 +330,7 @@ public class CustomerModel {
      * Signs the customer out and clears everything they could see: the trolley, search,
      * receipt and any stock shortage pop-up, so the next customer starts fresh.
      */
-    void logout(){
+    public void logout(){
         session.signOut();
         clearSearch();
         searchResultProductText = "No product has been searched yet";

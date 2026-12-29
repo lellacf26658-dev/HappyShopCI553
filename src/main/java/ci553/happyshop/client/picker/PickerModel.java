@@ -121,6 +121,16 @@ public class PickerModel {
         orderHub.registerPickerModel(this);
     }
 
+    /** Stops receiving updates from OrderHub, e.g. when the employee logs out. */
+    public void unregisterFromOrderHub(){
+        orderHub.unregisterPickerModel(this);
+    }
+
+    /** Returns true if this picker has taken an order that has not been collected yet. */
+    public boolean hasOrderInProgress(){
+        return assignedOrderId != 0;
+    }
+
     //Notifies the OrderHub of a change in the order state.
     private void notifyOrderHub(){
         orderHub.requestOrderStateChange(assignedOrderId, assignedOrderState,this);

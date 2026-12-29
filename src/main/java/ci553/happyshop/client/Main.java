@@ -1,8 +1,12 @@
 package ci553.happyshop.client;
 
+import ci553.happyshop.account.AccountService;
+import ci553.happyshop.account.PasswordHasher;
+import ci553.happyshop.account.Session;
 import ci553.happyshop.client.customer.*;
 
 import ci553.happyshop.client.emergency.EmergencyExit;
+import ci553.happyshop.client.login.*;
 import ci553.happyshop.client.orderDashboard.OrderDashboard;
 import ci553.happyshop.client.picker.PickerController;
 import ci553.happyshop.client.picker.PickerModel;
@@ -12,6 +16,8 @@ import ci553.happyshop.client.warehouse.*;
 import ci553.happyshop.orderManagement.OrderHub;
 import ci553.happyshop.storageAccess.DatabaseRW;
 import ci553.happyshop.storageAccess.DatabaseRWCreator;
+import ci553.happyshop.storageAccess.DerbyAccountRW;
+import ci553.happyshop.utility.UIStyle;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -19,8 +25,8 @@ import javafx.stage.Stage;
  * The main JavaFX application class. This class can be executed directly
  * and starts all HappyShop clients (UIs).
  *
- * It launches the standalone clients (Customer, Picker, Order_Dashboard,
- * Warehouse, EmergencyExit) and links them into a fully working system.
+ * It opens the login windows and EmergencyExit. After someone signs in, it opens the clients
+ * for their role: Customer, or Picker, Order_Dashboard and Warehouse for an employee.
  *
  * It also performs essential setup tasks, such as initializing the
  * order map in OrderHub and registering observers.
@@ -30,6 +36,7 @@ import javafx.stage.Stage;
  */
 
 public class Main extends Application {
+    private static final int TITLE_BAR_HEIGHT = 32; // space for a title bar when stacking staff windows
 
     // If your IDE shows 'public' as redundant (greyed out),
    // see the explanation in the Launcher class.
@@ -38,35 +45,46 @@ public class Main extends Application {
     }
 
     /**
-     * Starts the system:
-     * Multiple instances of the same client type run simultaneously —
-     * for example, two Customer UIs, two Picker UIs, and two Warehouse UIs.
+     * Starts the system with two login windows. What opens next depends on who signs in:
+     * the customer client for a CUSTOMER, or the staff clients for an EMPLOYEE.
      *
-     * This simulates a multi-user environment where many users with different roles — including multiple users
-     * in the same role — working concurrently on shared data.
+     * Having two windows simulates a multi-user environment, e.g. a customer and an employee
+     * working at the same time on shared data. Each window has its own Session.
      */
     @Override
     public void start(Stage window) {
-        startCustomerClient();
-        startPickerClient();
-        startOrderDashboard();
+        startLoginClient();
+        startLoginClient();
 
-        startCustomerClient();
-        startPickerClient();
-        startOrderDashboard();
-
-        startWarehouseClient();
-        startWarehouseClient();
-
-        // Initializes the order map for the OrderHub.
-        // Must be called after starting observer clients (Order_Dashboard and Picker clients)
-        // so they receive updates.
+        // Loads the uncollected orders into the OrderHub. Staff clients opened later
+        // are given these orders when they register.
         initializeOrderMap();
 
         startEmergencyExit();
+    }
 
-        // Note: You may temporarily comment out duplicate UIs to create more screen space,
-        // but the system should still correctly synchronise data across clients.
+    /**
+     * The login GUI - for signing in or creating a customer account.
+     *
+     * Creates one Session, shared by the login client and the clients opened from it.
+     * The login window is hidden while the user is signed in and shown again after logging out.
+     */
+    private void startLoginClient(){
+        Session session = new Session();
+        AccountService accountService = new AccountService(
+                new DerbyAccountRW(DatabaseRWCreator.dbURL), new PasswordHasher());
+
+        LoginView loginView = new LoginView();
+        RoleNavigator navigator = new RoleNavigator(session,
+                () -> startCustomerClient(session, loginView),
+                () -> startStaffClients(session, loginView));
+        LoginModel loginModel = new LoginModel(accountService, session, navigator::openClients);
+        LoginController loginController = new LoginController();
+
+        loginView.loginController = loginController;
+        loginController.loginModel = loginModel;
+        loginModel.loginView = loginView;
+        loginView.start(new Stage());
     }
 
     /** The customer GUI -search prodduct, add to trolley, cancel/submit trolley, view receipt.
@@ -81,24 +99,87 @@ public class Main extends Application {
      *
      * Also creates the RemoveProductNotifier, which tracks the position of the Customer View
      * and is triggered by the Customer Model when products are short of stock at checkout.
+     *
+     * @param session   the signed-in customer, passed into the model by constructor injection
+     * @param loginView the login window this client replaces until the customer logs out
      */
-    private void startCustomerClient(){
+    private void startCustomerClient(Session session, LoginView loginView){
 
         DatabaseRW databaseRW = DatabaseRWCreator.createDatabaseRW();
 
         CustomerView cusView = new CustomerView();
         CustomerController cusController = new CustomerController();
-        CustomerModel cusModel = new CustomerModel(databaseRW);
+        CustomerModel cusModel = new CustomerModel(databaseRW, session);
 
         cusView.cusController = cusController;
         cusController.cusModel = cusModel;
         cusModel.cusView = cusView;
-        cusView.start(new Stage());
+        cusView.username = session.getAccount().getUsername();
+
+        Stage window = new Stage();
+        cusController.onLoggedOut = () -> {
+            loginView.showAgain();
+            window.close();
+        };
+        cusView.start(window);
+        moveTo(window, loginView.getX(), loginView.getY());
+        loginView.hide();
 
         // Pop-up used by the model to handle stock shortages at checkout
         RemoveProductNotifier removeProductNotifier = new RemoveProductNotifier();
         removeProductNotifier.cusView = cusView;
         cusModel.removeProductNotifier = removeProductNotifier;
+    }
+
+    /**
+     * Opens all the staff clients for one employee, under a bar with a single "Log out" button.
+     *
+     * @param session   the signed-in employee
+     * @param loginView the login window these clients replace until the employee logs out
+     */
+    private void startStaffClients(Session session, LoginView loginView){
+        double x = loginView.getX();
+        double y = loginView.getY();
+        double clientsY = y + UIStyle.userBarHeight + TITLE_BAR_HEIGHT;
+        double warehouseY = clientsY + UIStyle.pickerWinHeight + TITLE_BAR_HEIGHT;
+
+        Stage pickerWindow = new Stage();
+        PickerModel pickerModel = startPickerClient(pickerWindow);
+        moveTo(pickerWindow, x, clientsY);
+
+        OrderDashboard orderDashboard = startOrderDashboard();
+        moveTo(orderDashboard.getWindow(), x + UIStyle.pickerWinWidth + 10, clientsY);
+
+        Stage warehouseWindow = new Stage();
+        Runnable closeWarehousePopUps = startWarehouseClient(warehouseWindow);
+        moveTo(warehouseWindow, x, warehouseY);
+
+        // The new picker and dashboard joined after the orders were loaded, so send them now
+        OrderHub.getOrderHub().notifyOrderDashboards();
+        OrderHub.getOrderHub().notifyPickerModels();
+
+        Stage barWindow = new Stage();
+        StaffBar staffBar = new StaffBar();
+        StaffLogoutModel staffLogoutModel = new StaffLogoutModel(session, pickerModel, () -> {
+            loginView.showAgain();
+            pickerModel.unregisterFromOrderHub();
+            pickerWindow.close();
+            orderDashboard.close();
+            closeWarehousePopUps.run();
+            warehouseWindow.close();
+            barWindow.close();
+        });
+        staffBar.staffLogoutModel = staffLogoutModel;
+        staffLogoutModel.staffBar = staffBar;
+        staffBar.start(barWindow, session.getAccount().getUsername());
+        moveTo(barWindow, x, y);
+        loginView.hide();
+    }
+
+    /** Moves a window, replacing the position chosen for it by WinPosManager. */
+    private void moveTo(Stage window, double x, double y){
+        window.setX(x);
+        window.setY(y);
     }
 
     /** The picker GUI, - for staff to pack customer's order,
@@ -108,8 +189,10 @@ public class Main extends Application {
      * Starts the Picker interface.
      *
      * Also registers the PickerModel with the OrderHub to receive order notifications.
+     *
+     * @return the model, which is needed when the employee logs out
      */
-    private void startPickerClient(){
+    private PickerModel startPickerClient(Stage window){
         PickerModel pickerModel = new PickerModel();
         PickerView pickerView = new PickerView();
         PickerController pickerController = new PickerController();
@@ -117,15 +200,17 @@ public class Main extends Application {
         pickerController.pickerModel = pickerModel;
         pickerModel.pickerView = pickerView;
         pickerModel.registerWithOrderHub();
-        pickerView.start(new Stage());
+        pickerView.start(window);
+        return pickerModel;
     }
 
     //The OrderDashboard GUI - for customer to track their order's state(Ordered, Progressing, Collected)
     //This client is simple and does not follow the MVC pattern, as it only registers with the OrderHub
     //to receive order status notifications. All logic is handled internally within the OrderDashboard.
-    private void startOrderDashboard(){
+    private OrderDashboard startOrderDashboard(){
         OrderDashboard orderDashboard = new OrderDashboard();
         orderDashboard.registerWithOrderHub();
+        return orderDashboard;
     }
 
     //initialize the orderMap<orderId, orderState> for OrderHub during system startup
@@ -144,8 +229,10 @@ public class Main extends Application {
      * Also creates the dependent HistoryWindow and AlertSimulator,
      * which track the position of the Warehouse window and are triggered by the Model when needed.
      * These components are linked after launching the Warehouse interface.
+     *
+     * @return an action that closes the two dependent windows, used when the employee logs out
      */
-    private void startWarehouseClient(){
+    private Runnable startWarehouseClient(Stage window){
         DatabaseRW databaseRW = DatabaseRWCreator.createDatabaseRW();
         WarehouseView view = new WarehouseView();
         WarehouseController controller = new WarehouseController();
@@ -155,7 +242,7 @@ public class Main extends Application {
         view.controller = controller;
         controller.model = model;
         model.view = view;
-        view.start(new Stage());
+        view.start(window);
 
         //create dependent views that need window info
         HistoryWindow historyWindow = new HistoryWindow();
@@ -166,6 +253,11 @@ public class Main extends Application {
         model.alertSimulator = alertSimulator;
         historyWindow.warehouseView = view;
         alertSimulator.warehouseView = view;
+
+        return () -> {
+            historyWindow.closeHistoryWindow();
+            alertSimulator.closeAlertSimulatorWindow();
+        };
     }
 
     //starts the EmergencyExit GUI, - used to close the entire application immediatelly

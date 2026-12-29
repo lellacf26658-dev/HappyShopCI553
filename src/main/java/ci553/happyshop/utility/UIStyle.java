@@ -56,6 +56,31 @@ public final class UIStyle {
     public static final int EmergencyExitWinWidth = 200;
     public static final int EmergencyExitWinHeight = 300;
 
+    public static final int loginWinWidth = 610; // same width as the customer window that replaces it
+    public static final int loginWinHeight = 500;
+    public static final int staffBarWinWidth = 530; // picker + gap + order dashboard
+    public static final int userBarHeight = 44; // the "Signed in as ..." bar
+
+    //Login client styles: greyscale, following the wireframe
+    private static final String loginBorder = "-fx-border-color: #bdbdbd; -fx-border-width: 1; ";
+    private static final String loginSquareCorners = "-fx-background-radius: 0; -fx-border-radius: 0; ";
+    public static final String loginPageStyle = "-fx-background-color: #f9f9f9;";
+    public static final String loginCardStyle = "-fx-background-color: white; " + loginBorder;
+    public static final String loginShopNameStyle = "-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b;";
+    public static final String loginTitleStyle = "-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b;";
+    public static final String loginHintStyle = "-fx-font-size: 13px; -fx-text-fill: #5f5f5f;";
+    public static final String loginLabelStyle = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b;";
+    public static final String loginFieldStyle = "-fx-font-size: 13px; -fx-padding: 9 11 9 11; " +
+            "-fx-background-color: #efefef; -fx-prompt-text-fill: #666666; " + loginBorder + loginSquareCorners;
+    public static final String loginMessageStyle = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b; " +
+            "-fx-padding: 9 11 9 11; -fx-background-color: #f3f3f3; " + loginBorder;
+    private static final String loginBtnStyle = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 10; " + loginSquareCorners;
+    public static final String loginPrimaryBtnStyle = loginBtnStyle +
+            "-fx-background-color: #3d3d3d; -fx-text-fill: white; -fx-border-color: #3d3d3d;";
+    public static final String loginSecondaryBtnStyle = loginBtnStyle +
+            "-fx-background-color: white; -fx-text-fill: #2b2b2b; " + loginBorder;
+    public static final String userBarStyle = "-fx-background-color: #f3f3f3; -fx-padding: 4 12 4 12;";
+
     //Button styles
     public static final String buttonStyle = "-fx-font-size: 15";
     public static final String greenFillBtnStyle = "-fx-background-color: green; " +

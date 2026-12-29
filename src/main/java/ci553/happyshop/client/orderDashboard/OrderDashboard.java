@@ -25,6 +25,7 @@ public class OrderDashboard {
 
     // Map of order IDs to their current states, received from OrderHub
     private static final TreeMap<Integer, OrderState> orderMap = new TreeMap<>();
+    private final Stage window = new Stage();
     private final TextArea taOrderMap; //area to show orderMap on the GUI
 
      //Constructor initializes the UI, a title Label, and a TextArea for displaying the orderMap.
@@ -41,7 +42,6 @@ public class OrderDashboard {
         vbox.setStyle(UIStyle. rootStyleGray);
 
         Scene scene = new Scene(vbox, WIDTH, HEIGHT);
-        Stage window = new Stage();
         window.setScene(scene);
         window.setTitle("🛒Order Dashboard");
 
@@ -93,4 +93,14 @@ public class OrderDashboard {
         return sb.toString();
     }
 
+    /** Returns this dashboard's window, so it can be positioned next to the other staff windows. */
+    public Stage getWindow() {
+        return window;
+    }
+
+    /** Closes the window and stops receiving orders, e.g. when the employee logs out. */
+    public void close() {
+        OrderHub.getOrderHub().unregisterOrderDashboard(this);
+        window.close();
+    }
 }

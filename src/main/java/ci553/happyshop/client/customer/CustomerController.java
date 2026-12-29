@@ -4,6 +4,7 @@ import ci553.happyshop.catalogue.Product;
 
 public class CustomerController {
     public CustomerModel cusModel;
+    public Runnable onLoggedOut; // what to run after logging out, e.g. return to the login window
 
     public void doAction(String action) {
         switch (action) {
@@ -18,6 +19,10 @@ public class CustomerController {
                 break;
             case "OK & Close":
                 cusModel.closeReceipt();
+                break;
+            case "Log out":
+                cusModel.logout();
+                onLoggedOut.run();
                 break;
         }
     }

@@ -1,5 +1,6 @@
 package ci553.happyshop.client.customer;
 
+import ci553.happyshop.account.Session;
 import ci553.happyshop.catalogue.Order;
 import ci553.happyshop.catalogue.OrganisedTrolley;
 import ci553.happyshop.catalogue.Product;
@@ -47,9 +48,22 @@ public class CustomerModel {
                  // Textual representation of the generated receipt after checkout,
                 // used for display in the Receipt page
 
-    // Dependency Injection via constructor
+    private final Session session; // who is signed in to this customer window
+
+    /** Creates a model with nobody signed in, e.g. for tests that do not need an account. */
     public CustomerModel(DatabaseRW databaseRW){
+        this(databaseRW, new Session());
+    }
+
+    /**
+     * Dependency Injection via constructor.
+     *
+     * @param databaseRW access to the products
+     * @param session    who is signed in to this customer window
+     */
+    public CustomerModel(DatabaseRW databaseRW, Session session){
         this.databaseRW = databaseRW;
+        this.session = session;
     }
 
     /**
@@ -283,6 +297,17 @@ public class CustomerModel {
         trolley.clear();
         trolleyContentsText ="";
         updateView();
+    }
+    /**
+     * Signs the customer out and clears everything they could see: the trolley, search,
+     * receipt and any stock shortage pop-up, so the next customer starts fresh.
+     */
+    void logout(){
+        session.signOut();
+        clearSearch();
+        searchResultProductText = "No product has been searched yet";
+        receiptContentsText ="";
+        cancel(); // empties the trolley, closes the pop-up and updates the view
     }
     void closeReceipt(){
         receiptContentsText ="";

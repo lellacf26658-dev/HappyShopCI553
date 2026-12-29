@@ -32,6 +32,7 @@ import java.util.List;
 
 public class CustomerView  {
     public CustomerController cusController;
+    public String username; // the signed-in customer; null when CustomerClient is run on its own without login
 
     private final int WIDTH = UIStyle.customerWinWidth;
     private final int HEIGHT = UIStyle.customerWinHeight;
@@ -74,12 +75,39 @@ public class CustomerView  {
         hbRoot.setAlignment(Pos.CENTER);
         hbRoot.setStyle(UIStyle.rootStyleGreen);
 
-        Scene scene = new Scene(hbRoot, WIDTH, HEIGHT);
+        VBox root = new VBox(hbRoot);
+        int height = HEIGHT;
+        if (username != null) {
+            root.getChildren().add(0, createUserBar());
+            height += UIStyle.userBarHeight;
+            // Closing the window also logs out; otherwise the login window would stay hidden
+            window.setOnCloseRequest(e -> cusController.doAction("Log out"));
+        }
+
+        Scene scene = new Scene(root, WIDTH, height);
         window.setScene(scene);
         window.setTitle("🛒 HappyShop Standard Customer Client");
-        WinPosManager.registerWindow(window,WIDTH,HEIGHT); //calculate position x and y for this window
+        WinPosManager.registerWindow(window,WIDTH,height); //calculate position x and y for this window
         window.show();
+        tfSearch.requestFocus(); // start in the search box, not on "Log out"
         viewWindow=window;// Sets viewWindow to this window for future reference and management.
+    }
+
+    /** Creates the bar across the top showing who is signed in, with a "Log out" button. */
+    private HBox createUserBar() {
+        Label laUser = new Label("Signed in as " + username);
+        laUser.setStyle(UIStyle.loginLabelStyle);
+        Button btnLogout = new Button("Log out");
+        btnLogout.setStyle(UIStyle.buttonStyle);
+        btnLogout.setOnAction(this::buttonClicked);
+
+        Region space = new Region(); // pushes the button to the right
+        HBox.setHgrow(space, Priority.ALWAYS);
+        HBox hbUserBar = new HBox(10, laUser, space, btnLogout);
+        hbUserBar.setAlignment(Pos.CENTER_LEFT);
+        hbUserBar.setMinHeight(UIStyle.userBarHeight);
+        hbUserBar.setStyle(UIStyle.userBarStyle);
+        return hbUserBar;
     }
 
     private VBox createSearchPage() {

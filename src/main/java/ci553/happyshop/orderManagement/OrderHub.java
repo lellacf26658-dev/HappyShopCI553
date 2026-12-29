@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -65,8 +66,10 @@ public class OrderHub  {
      *   but collected orders are shown for a limited time (10 seconds).
      * - PickerModels will be notified only of orders in the "ordered" or "progressing" states, filtering out collected orders.
      */
-    private ArrayList<OrderDashboard> orderDashboardList = new ArrayList<>();
-    private ArrayList<PickerModel> pickerModelList = new ArrayList<>();
+    // CopyOnWriteArrayList: observers can now leave (log out) while the scheduler thread below is
+    // notifying them, which would make an ArrayList throw ConcurrentModificationException.
+    private final List<OrderDashboard> orderDashboardList = new CopyOnWriteArrayList<>();
+    private final List<PickerModel> pickerModelList = new CopyOnWriteArrayList<>();
 
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
     // used by removeCollectedOrder() method to Removes collected orders
@@ -103,6 +106,10 @@ public class OrderHub  {
     public void registerOrderDashboard(OrderDashboard orderDashboard){
         orderDashboardList.add(orderDashboard);
     }
+    /** Stops notifying an OrderDashboard, e.g. because its employee has logged out. */
+    public void unregisterOrderDashboard(OrderDashboard orderDashboard){
+        orderDashboardList.remove(orderDashboard);
+    }
      //Notifies all registered observer_OrderDashboards of the latest orderMap.
     public void notifyOrderDashboards(){
         for(OrderDashboard dashboard : orderDashboardList){
@@ -113,6 +120,11 @@ public class OrderHub  {
     //Registers a PickerModel.
     public void registerPickerModel(PickerModel pickerModel){
         pickerModelList.add(pickerModel);
+    }
+
+    /** Stops notifying a PickerModel, e.g. because its employee has logged out. */
+    public void unregisterPickerModel(PickerModel pickerModel){
+        pickerModelList.remove(pickerModel);
     }
 
     //notify all pickers of the latest orderMap (only ordered and progressing states orders)

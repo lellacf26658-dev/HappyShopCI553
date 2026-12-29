@@ -56,6 +56,13 @@ public class HistoryWindow {
         window.setY(bounds.y); // align vertically
     }
 
+    /** Closes the history window if it is open, e.g. when the employee logs out. */
+    public void closeHistoryWindow() {
+        if (window != null && window.isShowing()) {
+            window.close();
+        }
+    }
+
     public  void showManageHistory(ArrayList<String> history){
         if(window ==null ||!window.isShowing() ) {
             createWindow();  // Only create window if it's not created or unvisible

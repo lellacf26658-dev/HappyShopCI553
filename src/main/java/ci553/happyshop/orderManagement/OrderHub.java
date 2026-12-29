@@ -85,11 +85,24 @@ public class OrderHub  {
 
     //Creates a new order using the provided list of products.
     //and also notify PickerModels and orderDashboards
+    //The order belongs to a guest; see the version below for signed-in customers.
     public Order newOrder(ArrayList<Product> trolley) {
+        return newOrder(trolley, null);
+    }
+
+    /**
+     * Creates a new order linked to the customer who placed it, saves it to a file,
+     * and notifies the PickerModels and OrderDashboards.
+     *
+     * @param trolley          the products ordered
+     * @param customerUsername the signed-in customer, or null for a guest
+     * @return the new order
+     */
+    public Order newOrder(ArrayList<Product> trolley, String customerUsername) {
         int orderId = OrderCounter.generateOrderId(); //get unique orderId
         String orderedDateTime = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         //make an Order Object: id, Ordered_state, orderedDateTime, and productsList(trolley)
-        Order theOrder = new Order(orderId,OrderState.ORDERED,orderedDateTime,trolley);
+        Order theOrder = new Order(orderId,OrderState.ORDERED,orderedDateTime,trolley,customerUsername);
 
         //write order details to file for the orderId in orderedPath (ie. orders/ordered)
         String orderDetail = theOrder.orderDetails();

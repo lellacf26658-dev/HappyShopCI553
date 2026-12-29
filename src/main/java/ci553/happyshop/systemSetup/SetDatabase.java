@@ -3,6 +3,7 @@ package ci553.happyshop.systemSetup;
 import ci553.happyshop.account.PasswordHasher;
 import ci553.happyshop.storageAccess.DatabaseRWCreator;
 import ci553.happyshop.storageAccess.DerbyAccountRW;
+import ci553.happyshop.storageAccess.DerbyWishlistRW;
 import ci553.happyshop.utility.StorageLocation;
 
 import java.io.IOException;
@@ -161,6 +162,7 @@ public class SetDatabase {
             try (Statement statement = connection.createStatement()) {
                 statement.executeUpdate(iniTableSQL[0]); // Create table
                 statement.executeUpdate(DerbyAccountRW.CREATE_TABLE_SQL); // Create the account table
+                statement.executeUpdate(DerbyWishlistRW.CREATE_TABLE_SQL); // Last: it refers to the other two tables
 
                 // Prepare and execute the insert operations
                 for (int i = 1; i < iniTableSQL.length; i++) {

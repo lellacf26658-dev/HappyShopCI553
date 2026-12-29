@@ -143,12 +143,7 @@ public class CustomerModel {
     void addToTrolley(){
         closeNotifier();
         if(selectedProduct != null){
-            // Add the selected product to the trolley.
-            // The OrganisedTrolley merges it with any line that has the same product ID
-            // and keeps the trolley sorted by product ID.
-            trolley.addProduct(selectedProduct);
-            // Build a formatted string so the trolley contents can be displayed in the UI
-            trolleyContentsText = ProductListFormatter.buildString(trolley.getProducts());
+            putInTrolley(selectedProduct);
         }
         else{
             searchResultProductText = searchResults.isEmpty()
@@ -158,6 +153,33 @@ public class CustomerModel {
         }
         receiptContentsText =""; // Clear receipt to switch back to trolleyPage (receipt shows only when not empty)
         updateView();
+    }
+
+    /**
+     * Adds a product straight to the trolley, without searching for it first. Used by the wishlist.
+     * A wishlist can hold products that have sold out, so those are refused with a message.
+     *
+     * @param product the product to add, with its latest stock quantity
+     */
+    void addToTrolley(Product product){
+        closeNotifier();
+        if(product.getStockQuantity() > 0){
+            putInTrolley(product);
+        }
+        else{
+            searchResultProductText = product.getProductDescription() + " is out of stock.";
+        }
+        receiptContentsText =""; // Clear receipt to switch back to trolleyPage
+        updateView();
+    }
+
+    /**
+     * Puts a product in the trolley and rebuilds the trolley text. The OrganisedTrolley merges it
+     * with any line that has the same product ID and keeps the trolley sorted by product ID.
+     */
+    private void putInTrolley(Product product){
+        trolley.addProduct(product);
+        trolleyContentsText = ProductListFormatter.buildString(trolley.getProducts());
     }
 
     /**
@@ -183,7 +205,10 @@ public class CustomerModel {
                 closeNotifier(); // a pop-up from an earlier failed checkout is now out of date
                 //get OrderHub and tell it to make a new Order
                 OrderHub orderHub =OrderHub.getOrderHub();
-                Order theOrder = orderHub.newOrder(trolley.getProducts());
+                // Link the order to the signed-in customer, so it appears in their order history
+                Order theOrder = session.isSignedIn()
+                        ? orderHub.newOrder(trolley.getProducts(), session.getAccount().getUsername())
+                        : orderHub.newOrder(trolley.getProducts());
                 trolley.clear();
                 trolleyContentsText ="";
                 clearSearch(); // stock levels have changed, so old results may be out of date

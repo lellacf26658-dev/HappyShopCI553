@@ -4,6 +4,7 @@ import ci553.happyshop.catalogue.Product;
 
 public class CustomerController {
     public CustomerModel cusModel;
+    public AccountModel accountModel; // the wishlist and account pages, set by AccountClient.connect()
     public Runnable onLoggedOut; // what to run after logging out, e.g. return to the login window
 
     public void doAction(String action) {
@@ -34,7 +35,26 @@ public class CustomerController {
      * @param query the text typed in the search box
      */
     public void doSearch(String query) {
+        accountModel.refreshHearts(); // the wishlist may have changed in another window
         cusModel.search(query);
+    }
+
+    /**
+     * Called when the heart next to a search result is clicked.
+     *
+     * @param productId the product whose heart was clicked
+     */
+    public void clickHeart(String productId) {
+        accountModel.clickHeart(productId);
+    }
+
+    /**
+     * Opens an account page.
+     *
+     * @param page the page to open
+     */
+    public void openPage(AccountPage page) {
+        accountModel.openPage(page);
     }
 
     /**

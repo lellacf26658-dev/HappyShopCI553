@@ -1,5 +1,6 @@
 package ci553.happyshop.client.customer;
 
+import ci553.happyshop.account.Session;
 import ci553.happyshop.storageAccess.DatabaseRW;
 import ci553.happyshop.storageAccess.DatabaseRWCreator;
 import javafx.application.Application;
@@ -33,13 +34,16 @@ public class CustomerClient extends Application {
     public void start(Stage window) {
         DatabaseRW databaseRW = DatabaseRWCreator.createDatabaseRW();
 
+        Session session = new Session(); // nobody is signed in, so this client is always a guest
+
         CustomerView cusView = new CustomerView();
         CustomerController cusController = new CustomerController();
-        CustomerModel cusModel = new CustomerModel(databaseRW);
+        CustomerModel cusModel = new CustomerModel(databaseRW, session);
 
         cusView.cusController = cusController;
         cusController.cusModel = cusModel;
         cusModel.cusView = cusView;
+        AccountClient.connect(cusView, cusController, cusModel, session);
         cusView.start(window);
 
         // Pop-up used by the model to handle stock shortages at checkout

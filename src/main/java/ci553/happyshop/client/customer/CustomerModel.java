@@ -160,10 +160,12 @@ public class CustomerModel {
      * A wishlist can hold products that have sold out, so those are refused with a message.
      *
      * @param product the product to add, with its latest stock quantity
+     * @return true if added; false if it is out of stock
      */
-    void addToTrolley(Product product){
+    boolean addToTrolley(Product product){
         closeNotifier();
-        if(product.getStockQuantity() > 0){
+        boolean inStock = product.getStockQuantity() > 0;
+        if(inStock){
             putInTrolley(product);
         }
         else{
@@ -171,6 +173,7 @@ public class CustomerModel {
         }
         receiptContentsText =""; // Clear receipt to switch back to trolleyPage
         updateView();
+        return inStock;
     }
 
     /**

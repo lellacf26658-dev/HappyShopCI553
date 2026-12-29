@@ -81,6 +81,19 @@ public final class UIStyle {
             "-fx-background-color: white; -fx-text-fill: #2b2b2b; " + loginBorder;
     public static final String userBarStyle = "-fx-background-color: #f3f3f3; -fx-padding: 4 12 4 12;";
 
+    //Account window styles, matching the login screen
+    public static final int accountWinWidth = 800;
+    public static final int accountWinHeight = 600;
+    public static final String accountPageStyle = "-fx-background-color: white;";
+    public static final String accountScrollStyle = "-fx-background-color: white; -fx-background: white;";
+    public static final String accountSectionTitleStyle = "-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b;";
+    public static final String accountTableStyle = loginBorder;
+    private static final String accountRowLayout = "-fx-padding: 11 14 11 14; -fx-font-size: 13px; " +
+            "-fx-border-color: transparent transparent #e0e0e0 transparent; ";
+    public static final String accountRowStyle = accountRowLayout + "-fx-background-color: white;";
+    public static final String accountHeaderRowStyle = accountRowLayout + "-fx-background-color: #f3f3f3; -fx-font-weight: bold;";
+    public static final String heartBtnStyle = "-fx-background-color: white; -fx-padding: 6; " + loginBorder;
+
     //Button styles
     public static final String buttonStyle = "-fx-font-size: 15";
     public static final String greenFillBtnStyle = "-fx-background-color: green; " +

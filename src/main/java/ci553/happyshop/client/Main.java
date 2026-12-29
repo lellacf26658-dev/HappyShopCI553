@@ -116,9 +116,13 @@ public class Main extends Application {
         cusModel.cusView = cusView;
         cusView.username = session.getAccount().getUsername();
 
+        // The wishlist hearts and the account pages
+        AccountView accountView = AccountClient.connect(cusView, cusController, cusModel, session);
+
         Stage window = new Stage();
         cusController.onLoggedOut = () -> {
             loginView.showAgain();
+            accountView.close();
             window.close();
         };
         cusView.start(window);

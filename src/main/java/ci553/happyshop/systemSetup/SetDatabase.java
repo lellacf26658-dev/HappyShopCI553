@@ -1,6 +1,8 @@
 package ci553.happyshop.systemSetup;
 
+import ci553.happyshop.account.PasswordHasher;
 import ci553.happyshop.storageAccess.DatabaseRWCreator;
+import ci553.happyshop.storageAccess.DerbyAccountRW;
 import ci553.happyshop.utility.StorageLocation;
 
 import java.io.IOException;
@@ -29,6 +31,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * 3. Inserts default values into the newly created tables.
  * 4. Deletes all existing image files from the working image folder (images/).
  * 5. Copies all image files from the backup folder (images_resetDB/) into the working image folder.
+ * 6. Creates the "employee" account. Its password comes from the environment variable
+ *    HAPPYSHOP_EMPLOYEE_PASSWORD, or is generated and printed once if that is not set.
  */
 
 
@@ -75,6 +79,25 @@ public class SetDatabase {
         deleteFilesInFolder(imageWorkingFolderPath);
         copyFolderContents(imageBackupFolderPath, imageWorkingFolderPath);
         System.out.println("Database and image folders successfully reset!");
+
+        // 4️⃣ Create the employee account
+        seedEmployeeAccount();
+    }
+
+    /**
+     * Creates the employee account and prints how to sign in.
+     * A generated password is printed because only its hash is saved, so it cannot be looked up later.
+     */
+    private static void seedEmployeeAccount() {
+        String chosenPassword = System.getenv("HAPPYSHOP_EMPLOYEE_PASSWORD");
+        String password = new EmployeeAccountSeeder(new DerbyAccountRW(DatabaseRWCreator.dbURL), new PasswordHasher())
+                .seed(chosenPassword);
+
+        boolean generated = chosenPassword == null || chosenPassword.isBlank();
+        System.out.println("Employee account created. Username: " + EmployeeAccountSeeder.USERNAME);
+        System.out.println(generated
+                ? "Generated password (shown only once): " + password
+                : "Password: the value of HAPPYSHOP_EMPLOYEE_PASSWORD");
     }
 
     private static void deleteFolderRecursively(Path folder) throws IOException {
@@ -137,6 +160,7 @@ public class SetDatabase {
 
             try (Statement statement = connection.createStatement()) {
                 statement.executeUpdate(iniTableSQL[0]); // Create table
+                statement.executeUpdate(DerbyAccountRW.CREATE_TABLE_SQL); // Create the account table
 
                 // Prepare and execute the insert operations
                 for (int i = 1; i < iniTableSQL.length; i++) {

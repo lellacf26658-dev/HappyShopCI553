@@ -1,7 +1,7 @@
 package ci553.happyshop.client.login;
 
 /**
- * The login window. SKELETON: the JavaFX screen is built in Stage 4.
+ * The login window. The JavaFX screen is added in Stage 4.
  */
 public class LoginView {
 

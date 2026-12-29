@@ -298,9 +298,16 @@ public class CustomerModel {
         trolleyContentsText ="";
         updateView();
     }
-    /** Signs the customer out. SKELETON for the Red stage of TDD. */
+    /**
+     * Signs the customer out and clears everything they could see: the trolley, search,
+     * receipt and any stock shortage pop-up, so the next customer starts fresh.
+     */
     void logout(){
-        throw new UnsupportedOperationException("Not implemented yet");
+        session.signOut();
+        clearSearch();
+        searchResultProductText = "No product has been searched yet";
+        receiptContentsText ="";
+        cancel(); // empties the trolley, closes the pop-up and updates the view
     }
     void closeReceipt(){
         receiptContentsText ="";

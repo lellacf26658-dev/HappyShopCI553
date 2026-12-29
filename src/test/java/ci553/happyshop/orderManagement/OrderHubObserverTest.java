@@ -36,4 +36,23 @@ class OrderHubObserverTest {
 
         verify(dashboard, times(1)).setOrderMap(any());
     }
+
+    /** Registering twice by mistake still gives one notification for each change. */
+    @Test
+    void observersRegisteredTwice_areNotifiedOnce() {
+        PickerModel picker = mock(PickerModel.class);
+        OrderDashboard dashboard = mock(OrderDashboard.class);
+        orderHub.registerPickerModel(picker);
+        orderHub.registerPickerModel(picker);
+        orderHub.registerOrderDashboard(dashboard);
+        orderHub.registerOrderDashboard(dashboard);
+
+        orderHub.notifyPickerModels();
+        orderHub.notifyOrderDashboards();
+
+        orderHub.unregisterPickerModel(picker); // OrderHub is shared by every test
+        orderHub.unregisterOrderDashboard(dashboard);
+        verify(picker, times(1)).setOrderMap(any());
+        verify(dashboard, times(1)).setOrderMap(any());
+    }
 }

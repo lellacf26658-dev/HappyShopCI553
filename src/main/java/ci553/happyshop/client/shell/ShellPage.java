@@ -14,6 +14,9 @@ public interface ShellPage {
     /** Called every time the page is shown, so it can reload anything that may have changed. */
     default void onShown() { }
 
+    /** Called every time the user moves to another page, and before onClosed(), e.g. to close pop-ups. */
+    default void onHidden() { }
+
     /**
      * Called once when the page is thrown away, which happens when the user logs out.
      * Staff pages stop observing OrderHub here, so OrderHub never keeps updating a page nobody can see.

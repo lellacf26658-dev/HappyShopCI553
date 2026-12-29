@@ -74,6 +74,25 @@ public final class WinPosManager {
     }
 
 
+    /**
+     * Puts a pop-up next to a client's window, moving it back if part of it would be off the screen.
+     * The main window is wide, so without this a pop-up beside it could open where nobody can see it.
+     *
+     * @param popUp  the pop-up to place
+     * @param x      the left edge it would like
+     * @param y      the top edge it would like
+     * @param width  the pop-up's width
+     * @param height the pop-up's height
+     * @param client the window it belongs to; the pop-up stays on the same screen
+     */
+    public static void placeOnScreen(Stage popUp, double x, double y, double width, double height,
+                                     WindowBounds client) {
+        Rectangle2D screen = Screen.getScreensForRectangle(client.x, client.y, client.width, client.height)
+                .stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
+        popUp.setX(Math.max(screen.getMinX(), Math.min(x, screen.getMaxX() - width)));
+        popUp.setY(Math.max(screen.getMinY(), Math.min(y, screen.getMaxY() - height - GAP * 4)));
+    }
+
     // Alternative window positioning strategy, (for reference, not used in this version):
     // overflow windows are placed in the last row,
     // continuing horizontally next to the last window.

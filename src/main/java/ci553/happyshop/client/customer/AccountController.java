@@ -3,7 +3,16 @@ package ci553.happyshop.client.customer;
 /** Passes the customer's actions in the account window to the models. */
 public class AccountController {
     public AccountModel accountModel;
-    public CustomerController cusController; // logging out is the same action as in the customer window
+    public Runnable onLogout; // what "Log out" does: set by AccountClient, and replaced by the AppShell
+
+    /**
+     * Called by the AppShell when it shows an account page inside the main window.
+     *
+     * @param page the page to load
+     */
+    public void loadPage(AccountPage page) {
+        accountModel.loadPage(page);
+    }
 
     /** Called when the account window comes to the front, so its details are up to date. */
     void refresh() {
@@ -22,6 +31,6 @@ public class AccountController {
 
     /** Called when Log out is clicked. */
     void logout() {
-        cusController.doAction("Log out");
+        onLogout.run();
     }
 }

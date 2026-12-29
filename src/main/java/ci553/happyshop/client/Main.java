@@ -22,8 +22,9 @@ import javafx.application.Application;
 import javafx.stage.Stage;
 
 /**
- * The main JavaFX application class. This class can be executed directly
- * and starts all HappyShop clients (UIs).
+ * The original multi-window application, now started by DemoLauncher. It opens each HappyShop
+ * client (UI) in its own window, which shows the Observer pattern working across windows.
+ * The normal application is the single window started by Launcher (see AppShell).
  *
  * It opens the login windows and EmergencyExit. After someone signs in, it opens the clients
  * for their role: Customer, or Picker, Order_Dashboard and Warehouse for an employee.
@@ -151,8 +152,9 @@ public class Main extends Application {
         PickerModel pickerModel = startPickerClient(pickerWindow);
         moveTo(pickerWindow, x, clientsY);
 
-        OrderDashboard orderDashboard = startOrderDashboard();
-        moveTo(orderDashboard.getWindow(), x + UIStyle.pickerWinWidth + 10, clientsY);
+        Stage dashboardWindow = new Stage();
+        OrderDashboard orderDashboard = startOrderDashboard(dashboardWindow);
+        moveTo(dashboardWindow, x + UIStyle.pickerWinWidth + 10, clientsY);
 
         Stage warehouseWindow = new Stage();
         Runnable closeWarehousePopUps = startWarehouseClient(warehouseWindow);
@@ -211,8 +213,9 @@ public class Main extends Application {
     //The OrderDashboard GUI - for customer to track their order's state(Ordered, Progressing, Collected)
     //This client is simple and does not follow the MVC pattern, as it only registers with the OrderHub
     //to receive order status notifications. All logic is handled internally within the OrderDashboard.
-    private OrderDashboard startOrderDashboard(){
+    private OrderDashboard startOrderDashboard(Stage window){
         OrderDashboard orderDashboard = new OrderDashboard();
+        orderDashboard.start(window);
         orderDashboard.registerWithOrderHub();
         return orderDashboard;
     }
@@ -266,7 +269,7 @@ public class Main extends Application {
 
     //starts the EmergencyExit GUI, - used to close the entire application immediatelly
     private void startEmergencyExit(){
-        EmergencyExit.getEmergencyExit();
+        EmergencyExit.getEmergencyExit().showWindow();
     }
 }
 

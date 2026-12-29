@@ -4,6 +4,7 @@ import ci553.happyshop.utility.UIStyle;
 import ci553.happyshop.utility.WinPosManager;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -31,7 +32,17 @@ public class LoginView {
     private TextField tfUsername;
     private PasswordField pfPassword; // shows dots instead of the characters typed
     private Label laMessage;          // the error box, hidden when there is nothing to say
-    private Stage viewWindow;
+    private Stage viewWindow;         // null in the AppShell, which shows this as a page
+    private StackPane root;
+
+    /** Returns the login page's layout, creating it the first time. */
+    public Parent getRoot() {
+        if (root == null) {
+            root = new StackPane(createCard()); // a StackPane centres the card
+            root.setStyle(UIStyle.loginPageStyle);
+        }
+        return root;
+    }
 
     /**
      * Builds and shows the login window.
@@ -39,10 +50,7 @@ public class LoginView {
      * @param window the window to use
      */
     public void start(Stage window) {
-        StackPane root = new StackPane(createCard()); // a StackPane centres the card
-        root.setStyle(UIStyle.loginPageStyle);
-
-        window.setScene(new Scene(root, WIDTH, HEIGHT));
+        window.setScene(new Scene(getRoot(), WIDTH, HEIGHT));
         window.setTitle("HappyShop Sign in");
         WinPosManager.registerWindow(window, WIDTH, HEIGHT);
         window.show();
@@ -118,15 +126,26 @@ public class LoginView {
 
     /** Hides the window and forgets what was typed, so the password is not left on screen. */
     public void hide() {
+        clear();
+        viewWindow.hide();
+    }
+
+    /** Forgets what was typed and any message, so nothing is left for the next person. */
+    public void clear() {
         tfUsername.clear();
         pfPassword.clear();
-        viewWindow.hide();
+        update("");
+    }
+
+    /** Puts the cursor in the username box, ready to type. */
+    public void focusUsername() {
+        tfUsername.requestFocus();
     }
 
     /** Shows the empty login window again, ready for the next user. */
     public void showAgain() {
         viewWindow.show();
-        tfUsername.requestFocus();
+        focusUsername();
     }
 
     /** Returns the window's left edge, so the next windows can open in the same place. */

@@ -1,11 +1,12 @@
 package ci553.happyshop;
 
-import ci553.happyshop.client.Main;
+import ci553.happyshop.client.shell.AppShellClient;
 import javafx.application.Application;
 
 /**
  * The Launcher class serves as the main entry point of the system.
- * It calls the launch() method of the Main class to start the JavaFX application.
+ * It starts HappyShop as one window (see AppShell). To open the original clients in separate
+ * windows instead, run DemoLauncher.
  * This class is intentionally kept simple to isolate the bootstrapping logic.
  *
  * @author Shine Shan University of Brighton
@@ -15,11 +16,11 @@ import javafx.application.Application;
 public class Launcher  {
     /**
      * The main method to start the full system.
-     * It launches the Main JavaFX application.
+     * It launches the AppShellClient JavaFX application.
      * @param args Command line arguments.
      */
     public static void main(String[] args) {
-        Application.launch(Main.class, args);  // Starts the JavaFX application through Main
+        Application.launch(AppShellClient.class, args);  // Starts the JavaFX application through AppShellClient
     }
 }
 

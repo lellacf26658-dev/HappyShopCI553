@@ -71,4 +71,17 @@ class CustomerLogoutTest {
 
         verify(model.removeProductNotifier).closeNotifierWindow();
     }
+
+    /** The basket count adds up every unit, and the main window is told whenever it may have changed. */
+    @Test
+    void itemCount_countsUnitsAndIsZeroAfterLogout() {
+        model.addToTrolley(); // a second TV
+        assertEquals(2, model.getItemCount());
+
+        model.onUpdated = mock(Runnable.class);
+        model.logout();
+
+        assertEquals(0, model.getItemCount());
+        verify(model.onUpdated).run();
+    }
 }

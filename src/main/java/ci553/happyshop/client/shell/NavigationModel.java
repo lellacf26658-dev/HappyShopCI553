@@ -1,5 +1,6 @@
 package ci553.happyshop.client.shell;
 
+import ci553.happyshop.account.Role;
 import ci553.happyshop.account.Session;
 
 import java.util.EnumMap;
@@ -60,6 +61,9 @@ public class NavigationModel {
         if (page == Page.LOGIN && currentPage != null && currentPage != Page.LOGIN) {
             pageBeforeLogin = currentPage;
         }
+        if (page != currentPage) {
+            hideCurrentPage();
+        }
         currentPage = page;
         shellPage.onShown();
         shellView.showPage(page, shellPage);
@@ -85,6 +89,7 @@ public class NavigationModel {
      * trolley kept, so a guest can fill a trolley and sign in just before checking out.
      */
     public void onSignedIn() {
+        hideCurrentPage();
         close(Page.LOGIN); // so that nothing typed there is kept
         openOrShop(pageBeforeLogin);
         pageBeforeLogin = Page.SHOP;
@@ -97,13 +102,12 @@ public class NavigationModel {
      * @return true if logged out; false if an open page refused, e.g. a picker has an unfinished order
      */
     public boolean logout() {
-        for (ShellPage page : openedPages.values()) {
-            String problem = page.getLogoutProblem();
-            if (!problem.isEmpty()) {
-                shellView.showMessage(problem);
-                return false; // checked before anything is closed, so refusing changes nothing
-            }
+        String problem = getLogoutProblem();
+        if (!problem.isEmpty()) {
+            shellView.showMessage(problem);
+            return false; // checked before anything is closed, so refusing changes nothing
         }
+        hideCurrentPage();
         for (Page page : Page.values()) {
             close(page);
         }
@@ -111,6 +115,39 @@ public class NavigationModel {
         session.signOut(); // CustomerModel.logout() does this too; repeated so it never depends on clearShop
         openOrShop(Page.SHOP);
         return true;
+    }
+
+    /** Returns why the user cannot log out yet, or an empty string if they can. Checks every open page. */
+    public String getLogoutProblem() {
+        for (ShellPage page : openedPages.values()) {
+            String problem = page.getLogoutProblem();
+            if (!problem.isEmpty()) {
+                return problem;
+            }
+        }
+        return "";
+    }
+
+    /** Returns the text of the header's right-hand button, which depends on who is signed in. */
+    public String getAccountLabel() {
+        if (!session.isSignedIn()) {
+            return "Sign in";
+        }
+        return session.hasRole(Role.EMPLOYEE) ? "Staff account" : "Account";
+    }
+
+    /** Returns the page that button opens. */
+    public Page getAccountPage() {
+        return session.isSignedIn() ? Page.ACCOUNT : Page.LOGIN;
+    }
+
+    /** Tells the page being shown that it is about to be replaced. */
+    private void hideCurrentPage() {
+        ShellPage shellPage = openedPages.get(currentPage);
+        if (shellPage != null) {
+            shellPage.onHidden();
+        }
+        currentPage = null;
     }
 
     /** Throws a page away, if it has been opened. */

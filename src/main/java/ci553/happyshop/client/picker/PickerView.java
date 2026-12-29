@@ -4,8 +4,10 @@ import ci553.happyshop.utility.UIStyle;
 import ci553.happyshop.utility.WinPosManager;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -27,7 +29,7 @@ public class PickerView  {
     private final int WIDTH = UIStyle.pickerWinWidth;
     private final int HEIGHT = UIStyle.pickerWinHeight;
 
-    private Scene scene;
+    private StackPane root; // holds whichever of the two layouts below is showing
     private VBox vbOrderMapRoot;
     private VBox vbOrderDetailRoot;
 
@@ -40,11 +42,23 @@ public class PickerView  {
        // Label used as the title for the Order Detail root.
        // Reminds the picker not to close the window if the order hasn't been collected by the customer.
 
+    /** Returns the picker's layout, creating it the first time. The AppShell shows it as a page. */
+    public Parent getRoot() {
+        if (root == null) {
+            vbOrderMapRoot = createOrderMapRoot();
+            vbOrderDetailRoot = createOrderDetailRoot();
+            root = new StackPane(vbOrderMapRoot);
+        }
+        return root;
+    }
+
+    /**
+     * Shows the picker in a window of its own.
+     *
+     * @param window the window to use
+     */
     public void start(Stage window) {
-        vbOrderMapRoot = createOrderMapRoot();
-        vbOrderDetailRoot = createOrderDetailRoot();
-        scene = new Scene(vbOrderMapRoot, WIDTH, HEIGHT);
-        window.setScene(scene);
+        window.setScene(new Scene(getRoot(), WIDTH, HEIGHT));
         window.setTitle("🛒 HappyShop Order Picker");
         WinPosManager.registerWindow(window,WIDTH,HEIGHT); //calculate position x and y for this window
         window.show();
@@ -103,12 +117,12 @@ public class PickerView  {
         // Based on the button's text, performs the appropriate action and switches the displayed root.
         switch (btnText) {
             case "Pick Next Order":
-                scene.setRoot(vbOrderDetailRoot); // switch to OrderDetailRoot
+                root.getChildren().setAll(vbOrderDetailRoot); // switch to OrderDetailRoot
                 pickerController.doPickNextOrder();
                 break;
             case "Customer Collected":
                 pickerController.doCollected();
-                scene.setRoot(vbOrderMapRoot); // switch back to orderMapRoot
+                root.getChildren().setAll(vbOrderMapRoot); // switch back to orderMapRoot
                 break;
         }
     }

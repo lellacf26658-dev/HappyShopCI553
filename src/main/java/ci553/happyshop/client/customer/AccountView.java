@@ -9,6 +9,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -27,7 +28,7 @@ import java.nio.file.Paths;
 import java.util.List;
 
 /**
- * The account window. It shows one of three pages (see AccountPage), built from two sections:
+ * The account pages, in a window of their own or inside the AppShell. It shows one of three pages (see AccountPage), built from two sections:
  * "Your orders" and "Your wishlist". The Account page shows both, with the username and Log out.
  *
  * It only displays what AccountModel sends and passes clicks to AccountController.
@@ -45,7 +46,8 @@ public class AccountView {
     private static final int TOTAL_WIDTH = 90;
     private static final int STATUS_WIDTH = 100;
 
-    private Stage window; // created the first time a page is opened
+    private Stage window;    // only used when the account has its own window; created the first time it opens
+    private ScrollPane root; // the layout, shown in that window or in the AppShell
     private Label laUsername;
     private Label laMessage;
     private HBox hbAccountHeading;
@@ -59,6 +61,14 @@ public class AccountView {
     private List<OrderSummary> shownOrders;
     private String shownWishlist;
 
+    /** Returns the layout, creating it the first time. The AppShell shows it inside the main window. */
+    public Parent getRoot() {
+        if (root == null) {
+            createRoot();
+        }
+        return root;
+    }
+
     /**
      * Shows a page's data. The window itself is opened by open().
      *
@@ -70,9 +80,7 @@ public class AccountView {
      */
     public void update(AccountPage page, String username, List<OrderSummary> orders,
                        List<Product> wishlist, String message) {
-        if (window == null) {
-            createWindow();
-        }
+        getRoot(); // makes sure the layout exists
         laUsername.setText("Username: " + username);
         laMessage.setText(message);
         setShown(laMessage, !message.isEmpty());
@@ -92,6 +100,9 @@ public class AccountView {
 
     /** Opens the window, or brings it to the front if it is already open. */
     public void open() {
+        if (window == null) {
+            createWindow();
+        }
         if (!window.isShowing()) {
             // Slightly down and right of the customer window, but always fully on the screen
             WindowBounds customer = cusView.getWindowBounds();
@@ -110,8 +121,21 @@ public class AccountView {
         }
     }
 
-    /** Builds the window with empty sections, ready for update() to fill in. */
+    /** Creates the account's own window. */
     private void createWindow() {
+        window = new Stage();
+        window.setTitle("HappyShop Account");
+        window.setScene(new Scene(getRoot(), WIDTH, HEIGHT));
+        // Staff may have moved an order on while the customer was in another window
+        window.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
+            if (isFocused) {
+                accountController.refresh();
+            }
+        });
+    }
+
+    /** Builds the layout with empty sections, ready for update() to fill in. */
+    private void createRoot() {
         Label laTitle = new Label("Your account");
         laTitle.setStyle(UIStyle.loginTitleStyle);
         laUsername = new Label();
@@ -135,20 +159,10 @@ public class AccountView {
         VBox page = new VBox(20, hbAccountHeading, laMessage, vbOrdersSection, vbWishlistSection);
         page.setPadding(new Insets(28));
         page.setStyle(UIStyle.accountPageStyle);
-        ScrollPane scroll = new ScrollPane(page); // long order histories can be scrolled
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setStyle(UIStyle.accountScrollStyle);
-
-        window = new Stage();
-        window.setTitle("HappyShop Account");
-        window.setScene(new Scene(scroll, WIDTH, HEIGHT));
-        // Staff may have moved an order on while the customer was in another window
-        window.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
-            if (isFocused) {
-                accountController.refresh();
-            }
-        });
+        root = new ScrollPane(page); // long order histories can be scrolled
+        root.setFitToWidth(true);
+        root.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        root.setStyle(UIStyle.accountScrollStyle);
     }
 
     /** Fills in the orders table: a heading row, then one row for each order. */

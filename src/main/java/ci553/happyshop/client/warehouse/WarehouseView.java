@@ -10,6 +10,7 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
@@ -132,7 +133,31 @@ public class WarehouseView  {
     String imageUriNewPro; //user selected image Uri
     // URI of the image selected by the user for a new product. This value is retrieved from the image chooser.
 
-    public void start(Stage window) {
+    private HBox root; // top level layout manager
+
+    /** Returns the warehouse's layout, creating it the first time. The AppShell shows it as a page. */
+    public Parent getRoot() {
+        if (root == null) {
+            root = createRoot();
+        }
+        return root;
+    }
+
+    /**
+     * Tells this view which window it is in, so its pop-ups can open next to that window.
+     *
+     * @param window this client's own window, or the main window in the AppShell
+     */
+    public void useWindow(Stage window) {
+        viewWindow = window;
+    }
+
+    /** Returns the window this view is in, which owns its pop-ups. */
+    Stage getWindow() {
+        return viewWindow;
+    }
+
+    private HBox createRoot() {
         VBox vbSearchPage = createSearchPage();
         VBox vbProductFormPage = createProductFormPage();
 
@@ -147,14 +172,23 @@ public class WarehouseView  {
         //top level layout manager
         HBox hbRoot = new HBox(15, vbSearchPage, lineContainer, vbProductFormPage);
         hbRoot.setStyle(UIStyle.rootStylePink);
+        hbRoot.setAlignment(Pos.TOP_CENTER); // only noticeable in the wider main window
+        return hbRoot;
+    }
 
-        Scene scene = new Scene(hbRoot, WIDTH, HEIGHT);
+    /**
+     * Shows the warehouse in a window of its own.
+     *
+     * @param window the window to use
+     */
+    public void start(Stage window) {
+        Scene scene = new Scene(getRoot(), WIDTH, HEIGHT);
         window.setScene(scene);
         window.setTitle("Search_Page  🛒🛒HappyShop_Warehouse🛒🛒  ProductForm_Page(Edit & AddNew Product)");
         WinPosManager.registerWindow(window,WIDTH,HEIGHT); // Registers the window with WinPosManager to
         // dynamically position itself based on its size, and any already displayed windows.
         window.show();
-        viewWindow = window; // Sets the global viewWindow reference to this window for future reference and management.
+        useWindow(window);
     }
 
     private VBox createSearchPage() {

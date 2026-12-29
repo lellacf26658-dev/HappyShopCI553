@@ -190,4 +190,33 @@ class NavigationModelTest {
 
         assertNotSame(firstAccountPage, shopPages.latest.get(Page.ACCOUNT));
     }
+
+    /** A page is told when the user leaves it, e.g. so the login page can forget the password. */
+    @Test
+    void leavingPage_hidesItOnce() throws PageNotAllowedException {
+        navigation.open(Page.LOGIN);
+        navigation.open(Page.LOGIN); // the same page again, so it has not been left
+        ShellPage login = shopPages.latest.get(Page.LOGIN);
+        verify(login, never()).onHidden();
+
+        navigation.open(Page.SHOP);
+
+        verify(login).onHidden();
+        verify(login, never()).onClosed();
+    }
+
+    /** The header button says Sign in, Account or Staff account, and opens the matching page. */
+    @Test
+    void accountButton_dependsOnRole() {
+        assertEquals("Sign in", navigation.getAccountLabel());
+        assertEquals(Page.LOGIN, navigation.getAccountPage());
+
+        signInAs(Role.CUSTOMER);
+        assertEquals("Account", navigation.getAccountLabel());
+        assertEquals(Page.ACCOUNT, navigation.getAccountPage());
+
+        navigation.logout();
+        signInAs(Role.EMPLOYEE);
+        assertEquals("Staff account", navigation.getAccountLabel());
+    }
 }

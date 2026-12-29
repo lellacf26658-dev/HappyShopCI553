@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -211,5 +212,24 @@ class AccountPagesTest {
 
         model.refreshHearts();
         verify(mockCusView).updateHearts(Set.of());
+    }
+
+    /** Inside the main window the page is filled in, but no separate account window opens. */
+    @Test
+    void loadPage_updatesViewWithoutOpeningWindow() {
+        assertTrue(model.loadPage(AccountPage.ORDERS));
+
+        verify(mockAccountView).update(AccountPage.ORDERS, "anna", ORDERS, List.of(), "");
+        verify(mockAccountView, never()).open();
+    }
+
+    /** A guest is refused there too. */
+    @Test
+    void loadPage_asGuest_isRefused() {
+        session.signOut();
+
+        assertFalse(model.loadPage(AccountPage.ORDERS));
+
+        verifyNoInteractions(mockAccountView);
     }
 }

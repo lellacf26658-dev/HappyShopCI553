@@ -68,8 +68,9 @@ public class OrderHub  {
      */
     // CopyOnWriteArrayList: observers can now leave (log out) while the scheduler thread below is
     // notifying them, which would make an ArrayList throw ConcurrentModificationException.
-    private final List<OrderDashboard> orderDashboardList = new CopyOnWriteArrayList<>();
-    private final List<PickerModel> pickerModelList = new CopyOnWriteArrayList<>();
+    // It also has addIfAbsent(), so an observer that registers twice is still only notified once.
+    private final CopyOnWriteArrayList<OrderDashboard> orderDashboardList = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<PickerModel> pickerModelList = new CopyOnWriteArrayList<>();
 
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
     // used by removeCollectedOrder() method to Removes collected orders
@@ -115,9 +116,9 @@ public class OrderHub  {
         return theOrder;
     }
 
-    //Registers an OrderDashboard.
+    //Registers an OrderDashboard, unless it is already registered.
     public void registerOrderDashboard(OrderDashboard orderDashboard){
-        orderDashboardList.add(orderDashboard);
+        orderDashboardList.addIfAbsent(orderDashboard);
     }
     /** Stops notifying an OrderDashboard, e.g. because its employee has logged out. */
     public void unregisterOrderDashboard(OrderDashboard orderDashboard){
@@ -130,9 +131,9 @@ public class OrderHub  {
         }
     }
 
-    //Registers a PickerModel.
+    //Registers a PickerModel, unless it is already registered.
     public void registerPickerModel(PickerModel pickerModel){
-        pickerModelList.add(pickerModel);
+        pickerModelList.addIfAbsent(pickerModel);
     }
 
     /** Stops notifying a PickerModel, e.g. because its employee has logged out. */

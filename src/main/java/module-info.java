@@ -20,6 +20,7 @@ module ci553.happyshop {
     exports ci553.happyshop.client;
     exports ci553.happyshop.utility;
     exports ci553.happyshop.client.customer;
+    exports ci553.happyshop.client.shell;
     exports ci553.happyshop.client.orderDashboard;
     exports ci553.happyshop.client.emergency;
     exports ci553.happyshop.systemSetup;

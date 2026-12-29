@@ -124,6 +124,16 @@
 
                         </configuration>
                     </execution>
+                    <!-- The original multi-window version: mvnw javafx:run@demo -->
+                    <execution>
+                        <id>demo</id>
+                        <configuration>
+                            <mainClass>ci553.happyshop/ci553.happyshop.DemoLauncher</mainClass>
+                            <options>
+                                <option>--enable-native-access=javafx.graphics</option>
+                            </options>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
 

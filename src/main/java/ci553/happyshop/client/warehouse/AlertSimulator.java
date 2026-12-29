@@ -1,6 +1,7 @@
 package ci553.happyshop.client.warehouse;
 
 import ci553.happyshop.utility.UIStyle;
+import ci553.happyshop.utility.WinPosManager;
 import ci553.happyshop.utility.WindowBounds;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -112,8 +113,9 @@ public class AlertSimulator {
         //get bounds of warehouse window which trigers the alertSimulator
         // so that we can put the alertSimulator on top of it and at a suitable position
         WindowBounds bounds = warehouseView.getWindowBounds();
-        window.setX(bounds.x + bounds.width-10);
-        window.setY(bounds.y + UIStyle.HistoryWinHeight+30);
+        window.initOwner(warehouseView.getWindow()); // keeps the message in front of the warehouse
+        WinPosManager.placeOnScreen(window, bounds.x + bounds.width-10,
+                bounds.y + UIStyle.HistoryWinHeight+30, WIDTH, HEIGHT, bounds);
         window.show();
     }
 

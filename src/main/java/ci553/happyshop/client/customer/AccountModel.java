@@ -49,19 +49,33 @@ public class AccountModel {
     // ----- What happens when the customer clicks something -----
 
     /**
-     * Opens one of the account pages. A guest is asked to sign in instead.
+     * Opens one of the account pages in the account window. A guest is asked to sign in instead.
      *
      * @param page the page to open
      */
     void openPage(AccountPage page) {
+        if (loadPage(page)) {
+            accountView.open();
+        }
+    }
+
+    /**
+     * Loads one of the account pages into the view without opening a window. The AppShell uses
+     * this, because it shows the page inside the main window. A guest is asked to sign in instead.
+     *
+     * @param page the page to load
+     * @return true if loaded; false if this is a guest
+     */
+    boolean loadPage(AccountPage page) {
         try {
             getUsername(); // refuses guests
-            currentPage = page;
-            refreshPage("");
-            accountView.open();
         } catch (NotSignedInException e) {
             cusView.showMessage(e.getMessage());
+            return false;
         }
+        currentPage = page;
+        refreshPage("");
+        return true;
     }
 
     /** Reloads the open page, e.g. because staff may have changed the state of an order. */

@@ -43,7 +43,7 @@ public final class AccountClient {
         accountView.accountController = accountController;
         accountView.cusView = cusView;
         accountController.accountModel = accountModel;
-        accountController.cusController = cusController;
+        accountController.onLogout = () -> cusController.doAction("Log out"); // the same as in the customer window
         accountModel.accountView = accountView;
         accountModel.cusView = cusView;
         accountModel.cusModel = cusModel;

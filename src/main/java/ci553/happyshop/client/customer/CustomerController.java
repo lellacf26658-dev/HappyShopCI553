@@ -39,6 +39,11 @@ public class CustomerController {
         cusModel.search(query);
     }
 
+    /** Fills the right hearts again, e.g. because the shopper has just signed in. Used by the AppShell. */
+    public void refreshHearts() {
+        accountModel.refreshHearts();
+    }
+
     /**
      * Called when the heart next to a search result is clicked.
      *

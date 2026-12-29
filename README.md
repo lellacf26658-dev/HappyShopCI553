@@ -11,7 +11,8 @@ After opening the project in IntelliJ:
 
 ## 🚀 Running the System
 
-- Run `Launcher` each time you want to start the system.
+- Run `Launcher` each time you want to start the system. It opens HappyShop as one window.
+- Run `DemoLauncher` to open the original clients in separate windows, which shows the Observer pattern.
 - Extra Notes:
   If the database throws exceptions following a **branch switch** or when running on a **new machine**,
   run `SetDatabase` again to recreate a clean database.

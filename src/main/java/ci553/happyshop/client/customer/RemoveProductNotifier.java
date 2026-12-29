@@ -1,6 +1,7 @@
 package ci553.happyshop.client.customer;
 
 import ci553.happyshop.utility.UIStyle;
+import ci553.happyshop.utility.WinPosManager;
 import ci553.happyshop.utility.WindowBounds;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -103,8 +104,9 @@ public class RemoveProductNotifier {
         //get bounds of betterCustomer window which trigers the ProductRemovalNotifier
         // so that we can put the ProductRemovalNotifier at a suitable position
         WindowBounds bounds = cusView.getWindowBounds();
-        window.setX(bounds.x + bounds.width -WIDTH -10); // Position to the right of warehouse window
-        window.setY(bounds.y + bounds.height / 2 + 40);
+        window.initOwner(cusView.getWindow()); // keeps the message in front of the shop
+        WinPosManager.placeOnScreen(window, bounds.x + bounds.width -WIDTH -10, // Position to the right of customer window
+                bounds.y + bounds.height / 2 + 40, WIDTH, HEIGHT, bounds);
         window.show();
     }
 

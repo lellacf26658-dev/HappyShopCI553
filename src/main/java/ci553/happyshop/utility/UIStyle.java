@@ -94,6 +94,32 @@ public final class UIStyle {
     public static final String accountHeaderRowStyle = accountRowLayout + "-fx-background-color: #f3f3f3; -fx-font-weight: bold;";
     public static final String heartBtnStyle = "-fx-background-color: white; -fx-padding: 6; " + loginBorder;
 
+    //A heart, drawn rather than typed because fonts show the heart character differently
+    public static final String heartShape =
+            "M8 14 L2 8 C-1 5 1 1 4.5 1 C6.3 1 7.4 2 8 3 C8.6 2 9.7 1 11.5 1 C15 1 17 5 14 8 Z";
+
+    //Main window (AppShell) styles, following the wireframes
+    public static final int shellWinWidth = 1100;
+    public static final int shellWinHeight = 720;
+    public static final int shellWinMinWidth = 860;
+    public static final int shellWinMinHeight = 620; // tall enough for every sidebar item
+    public static final int shellSidebarWidth = 260;
+    public static final int shellPageMaxWidth = 760; // stops lines becoming too long to read comfortably
+    public static final String shellDarkColour = "#2b2b2b";
+    public static final String shellHeaderStyle = "-fx-background-color: white; -fx-padding: 12 20 12 20; " +
+            "-fx-border-color: transparent transparent #bdbdbd transparent; -fx-border-width: 1;";
+    public static final String shellShopNameStyle = "-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b;";
+    public static final String shellBadgeStyle = "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: white; " +
+            "-fx-background-color: #3d3d3d; -fx-background-radius: 9; -fx-padding: 1 6 1 6;";
+    public static final String shellShadeStyle = "-fx-background-color: rgba(0, 0, 0, 0.35);";
+    public static final String shellSidebarStyle = "-fx-background-color: white; -fx-padding: 16; " +
+            "-fx-border-color: transparent #bdbdbd transparent transparent; -fx-border-width: 1;";
+    public static final String shellDividerStyle = "-fx-background-color: #d5d5d5;";
+    public static final String shellItemStyle = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #2b2b2b; " +
+            "-fx-padding: 10 12 10 12; -fx-background-color: #f3f3f3; " + loginBorder + loginSquareCorners;
+    public static final String shellQuietItemStyle = "-fx-font-size: 11px; -fx-underline: true; " +
+            "-fx-text-fill: #666666; -fx-background-color: transparent; -fx-padding: 4 0 0 0;";
+
     //Button styles
     public static final String buttonStyle = "-fx-font-size: 15";
     public static final String greenFillBtnStyle = "-fx-background-color: green; " +

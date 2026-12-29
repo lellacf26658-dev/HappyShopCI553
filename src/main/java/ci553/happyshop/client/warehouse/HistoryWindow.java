@@ -1,6 +1,7 @@
 package ci553.happyshop.client.warehouse;
 
 import ci553.happyshop.utility.UIStyle;
+import ci553.happyshop.utility.WinPosManager;
 import ci553.happyshop.utility.WindowBounds;
 import javafx.scene.Scene;
 import javafx.scene.control.TextArea;
@@ -48,12 +49,13 @@ public class HistoryWindow {
         window = new Stage();
         window.setScene(scene);
         window.setTitle("\uD83C\uDFEC Warehouse Management History"); // for icon 🏬
+        window.initOwner(warehouseView.getWindow()); // keeps it in front of the warehouse
         window.show();
         //get the bounds of warehouse window which trigers the history window
         //so that we can put the history window next to the warehouse window
         WindowBounds bounds = warehouseView.getWindowBounds();
-        window.setX(bounds.x + bounds.width - 20);
-        window.setY(bounds.y); // align vertically
+        WinPosManager.placeOnScreen(window, bounds.x + bounds.width - 20,
+                bounds.y, WIDTH, HEIGHT, bounds); // align vertically
     }
 
     /** Closes the history window if it is open, e.g. when the employee logs out. */

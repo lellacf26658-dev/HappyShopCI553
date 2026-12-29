@@ -18,16 +18,30 @@ public class EmergencyExit {
     private final int HEIGHT = UIStyle.EmergencyExitWinHeight;
     private static EmergencyExit emergencyExit;
 
-    //used by Main class to get the single instance
+    /**
+     * Returns the single instance. Main uses it to show the exit window;
+     * the AppShell only uses its shutDown() method, so no window appears there.
+     */
     public static EmergencyExit getEmergencyExit() {
         if (emergencyExit == null)
             emergencyExit = new EmergencyExit();
         return emergencyExit;
     }
 
-    //Private constructor creates a shutdown window.
-    //The window displays a single button with a shutdown image,positioned via `WinPosManager`,
-    private EmergencyExit() {
+    //Private constructor: only getEmergencyExit() can create the instance (Singleton)
+    private EmergencyExit() { }
+
+    /** Shuts down the entire application. The one place this is done, whichever window asked for it. */
+    public void shutDown() {
+        Platform.exit(); // Gracefully exit JavaFX
+        System.exit(0);//forcefully shut down JVM (in case there are non-JavaFX threads)
+    }
+
+    /**
+     * Creates and shows the shutdown window.
+     * The window displays a single button with a shutdown image, positioned via `WinPosManager`.
+     */
+    public void showWindow() {
         ImageView ivExit = new ImageView("ShutDown.jpg");
         ivExit.setFitWidth(WIDTH-100);
         ivExit.setFitHeight(WIDTH-100);
@@ -35,10 +49,7 @@ public class EmergencyExit {
 
         Button btnExit = new Button();
         btnExit.setGraphic(ivExit);
-        btnExit.setOnAction(event -> {
-            Platform.exit(); // Gracefully exit JavaFX
-            System.exit(0);//forcefully shut down JVM (in case there are non-JavaFX threads)
-        });
+        btnExit.setOnAction(event -> shutDown());
 
         BorderPane borderPane = new BorderPane();
         borderPane.setCenter(btnExit);

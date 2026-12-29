@@ -20,6 +20,7 @@ public class OrderDashboardClient extends Application {
     @Override
     public void start(Stage window) {
         OrderDashboard orderDashboard = new OrderDashboard();
+        orderDashboard.start(window);
         orderDashboard.registerWithOrderHub();
     }
 }

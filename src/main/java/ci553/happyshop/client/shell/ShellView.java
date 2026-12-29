@@ -1,8 +1,8 @@
 package ci553.happyshop.client.shell;
 
 /**
- * What NavigationModel needs from the main window. It is an interface so that the
- * model does not depend on JavaFX, and tests can use a mock.
+ * What NavigationModel and ShellController need from the main window. It is an interface so that the
+ * they do not depend on JavaFX, and tests can use a mock.
  */
 public interface ShellView {
 
@@ -21,4 +21,16 @@ public interface ShellView {
      * @param message the message to show
      */
     void showMessage(String message);
+
+    /** Redraws the sidebar after SidebarModel has changed. */
+    void updateSidebar();
+
+    /**
+     * Asks the user to confirm something, and waits for the answer.
+     *
+     * @param question    what to ask
+     * @param confirmText the text of the button that agrees; the other button is Cancel
+     * @return true if the user agreed
+     */
+    boolean confirm(String question, String confirmText);
 }

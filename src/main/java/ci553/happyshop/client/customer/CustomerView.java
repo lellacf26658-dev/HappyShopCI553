@@ -10,6 +10,7 @@ import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
@@ -40,11 +41,14 @@ public class CustomerView  {
     private final int HEIGHT = UIStyle.customerWinHeight;
     private final int COLUMN_WIDTH = WIDTH / 2 - 10;
 
-    // A heart shape, drawn rather than typed because fonts show the heart character differently
-    private static final String HEART_SHAPE =
-            "M8 14 L2 8 C-1 5 1 1 4.5 1 C6.3 1 7.4 2 8 3 C8.6 2 9.7 1 11.5 1 C15 1 17 5 14 8 Z";
+    // What to do when a receipt is ready or closed. Only the AppShell sets these, because it shows the
+    // receipt as a page of its own; in a separate customer window the view swaps the pages itself.
+    public Runnable onReceiptReady = () -> { };
+    public Runnable onReceiptClosed = () -> { };
 
-    private HBox hbRoot; // Top-level layout manager
+    private HBox hbRoot; // Top-level layout manager; null in the AppShell, which shows one page at a time
+    private VBox vbSearchPage;
+    private HBox hbSearch; // the search box and button, hidden in the AppShell, whose header has its own
     private VBox vbTrolleyPage;  //vbTrolleyPage and vbReceiptPage will swap with each other when need
     private VBox vbReceiptPage;
 
@@ -65,10 +69,34 @@ public class CustomerView  {
     // (e.g., positioning the removeProductNotifier when needed).
     private Stage viewWindow;
 
+    /**
+     * Shows this client in a window of its own, as the DemoLauncher and CustomerClient do.
+     *
+     * @param window the window to use
+     */
     public void start(Stage window) {
-        VBox vbSearchPage = createSearchPage();
-        vbTrolleyPage = CreateTrolleyPage();
-        vbReceiptPage = createReceiptPage();
+        int height = HEIGHT;
+        if (username != null) {
+            height += UIStyle.userBarHeight;
+            // Closing the window also logs out; otherwise the login window would stay hidden
+            window.setOnCloseRequest(e -> cusController.doAction("Log out"));
+        }
+
+        Scene scene = new Scene(getRoot(), WIDTH, height);
+        window.setScene(scene);
+        window.setTitle("🛒 HappyShop Standard Customer Client");
+        WinPosManager.registerWindow(window,WIDTH,height); //calculate position x and y for this window
+        window.show();
+        tfSearch.requestFocus(); // start in the search box, not on "Log out"
+        useWindow(window);
+    }
+
+    /**
+     * Returns the whole client as one layout: the search page beside the trolley or receipt.
+     * Call this once, for one window; use the page methods below to show the pages separately.
+     */
+    public Parent getRoot() {
+        createPages();
 
         // Create a divider line
         Line line = new Line(0, 0, 0, HEIGHT);
@@ -83,21 +111,52 @@ public class CustomerView  {
         hbRoot.setStyle(UIStyle.rootStyleGreen);
 
         VBox root = new VBox(hbRoot);
-        int height = HEIGHT;
         if (username != null) {
             root.getChildren().add(0, createUserBar());
-            height += UIStyle.userBarHeight;
-            // Closing the window also logs out; otherwise the login window would stay hidden
-            window.setOnCloseRequest(e -> cusController.doAction("Log out"));
         }
+        return root;
+    }
 
-        Scene scene = new Scene(root, WIDTH, height);
-        window.setScene(scene);
-        window.setTitle("🛒 HappyShop Standard Customer Client");
-        WinPosManager.registerWindow(window,WIDTH,height); //calculate position x and y for this window
-        window.show();
-        tfSearch.requestFocus(); // start in the search box, not on "Log out"
-        viewWindow=window;// Sets viewWindow to this window for future reference and management.
+    /** Returns only the search page, for the AppShell. Its search box is hidden, as the header has one. */
+    public Node getSearchPage() {
+        createPages();
+        hbSearch.setVisible(false);
+        hbSearch.setManaged(false);
+        VBox.setVgrow(lvSearchResults, Priority.ALWAYS); // use the taller window for more results
+        vbSearchPage.setMaxWidth(UIStyle.shellPageMaxWidth);
+        return vbSearchPage;
+    }
+
+    /** Returns only the trolley page, for the AppShell. */
+    public Node getTrolleyPage() {
+        createPages();
+        vbTrolleyPage.setMaxWidth(UIStyle.shellPageMaxWidth);
+        return vbTrolleyPage;
+    }
+
+    /** Returns only the receipt page, for the AppShell. */
+    public Node getReceiptPage() {
+        createPages();
+        vbReceiptPage.setMaxWidth(UIStyle.shellPageMaxWidth);
+        return vbReceiptPage;
+    }
+
+    /**
+     * Tells this view which window it is in, so its pop-ups can open next to that window.
+     *
+     * @param window this client's own window, or the main window in the AppShell
+     */
+    public void useWindow(Stage window) {
+        viewWindow = window;
+    }
+
+    /** Creates the three pages the first time they are needed. */
+    private void createPages() {
+        if (vbSearchPage == null) {
+            vbSearchPage = createSearchPage();
+            vbTrolleyPage = CreateTrolleyPage();
+            vbReceiptPage = createReceiptPage();
+        }
     }
 
     /** Creates the bar across the top showing who is signed in, with the account pages and "Log out". */
@@ -133,7 +192,7 @@ public class CustomerView  {
     private Button createHeartButton(Product product) {
         boolean inWishlist = wishlistIds.contains(product.getProductId());
         SVGPath heart = new SVGPath();
-        heart.setContent(HEART_SHAPE);
+        heart.setContent(UIStyle.heartShape);
         heart.setStroke(Color.web("#2b2b2b"));
         heart.setFill(inWishlist ? Color.web("#2b2b2b") : Color.TRANSPARENT);
 
@@ -159,7 +218,7 @@ public class CustomerView  {
         Button btnSearch = new Button("Search");
         btnSearch.setStyle(UIStyle.buttonStyle);
         btnSearch.setOnAction(this::buttonClicked);
-        HBox hbSearch = new HBox(10, tfSearch, btnSearch);
+        hbSearch = new HBox(10, tfSearch, btnSearch);
         hbSearch.setAlignment(Pos.CENTER);
 
         // Search results list, using the same approach as the Warehouse client's search page
@@ -221,12 +280,12 @@ public class CustomerView  {
         HBox hbSearchResult = new HBox(5, ivProduct, lbProductText);
         hbSearchResult.setAlignment(Pos.CENTER_LEFT);
 
-        VBox vbSearchPage = new VBox(10, laPageTitle, hbSearch, lvSearchResults, hbSearchResult, hbBtns);
-        vbSearchPage.setPrefWidth(COLUMN_WIDTH);
-        vbSearchPage.setAlignment(Pos.TOP_CENTER);
-        vbSearchPage.setStyle("-fx-padding: 15px;");
+        VBox page = new VBox(10, laPageTitle, hbSearch, lvSearchResults, hbSearchResult, hbBtns);
+        page.setPrefWidth(COLUMN_WIDTH);
+        page.setAlignment(Pos.TOP_CENTER);
+        page.setStyle("-fx-padding: 15px;");
 
-        return vbSearchPage;
+        return page;
     }
 
     private VBox CreateTrolleyPage() {
@@ -291,6 +350,9 @@ public class CustomerView  {
             return;
         }
         cusController.doAction(action);
+        if(action.equals("OK & Close")){
+            onReceiptClosed.run(); // after doAction(), so the model has already cleared the receipt
+        }
     }
 
 
@@ -321,9 +383,14 @@ public class CustomerView  {
         updatingFromModel = false;
 
         taTrolley.setText(trolley);
+        // The model sends the receipt again with every update, e.g. a search, until it is closed
+        boolean isNewReceipt = !receipt.isEmpty() && !receipt.equals(taReceipt.getText());
+        taReceipt.setText(receipt);
         if (!receipt.equals("")) {
             showTrolleyOrReceiptPage(vbReceiptPage);
-            taReceipt.setText(receipt);
+            if (isNewReceipt) {
+                onReceiptReady.run();
+            }
         } else {
             showTrolleyOrReceiptPage(vbTrolleyPage); // e.g. a wishlist product was added while the receipt was open
         }
@@ -350,11 +417,20 @@ public class CustomerView  {
 
     // Replaces the last child of hbRoot with the specified page.
     // the last child is either vbTrolleyPage or vbReceiptPage.
+    // Does nothing in the AppShell, where NavigationModel decides which page is shown.
     private void showTrolleyOrReceiptPage(Node pageToShow) {
+        if (hbRoot == null) {
+            return;
+        }
         int lastIndex = hbRoot.getChildren().size() - 1;
         if (lastIndex >= 0) {
             hbRoot.getChildren().set(lastIndex, pageToShow);
         }
+    }
+
+    /** Returns the window this view is in, which owns its pop-ups. */
+    Stage getWindow() {
+        return viewWindow;
     }
 
     WindowBounds getWindowBounds() {

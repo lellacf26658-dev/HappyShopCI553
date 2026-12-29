@@ -4,7 +4,9 @@ import ci553.happyshop.orderManagement.OrderHub;
 import ci553.happyshop.orderManagement.OrderState;
 import ci553.happyshop.utility.UIStyle;
 import ci553.happyshop.utility.WinPosManager;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -25,7 +27,8 @@ public class OrderDashboard {
 
     // Map of order IDs to their current states, received from OrderHub
     private static final TreeMap<Integer, OrderState> orderMap = new TreeMap<>();
-    private final Stage window = new Stage();
+    private final VBox root;  // the layout, shown in its own window or in the AppShell
+    private Stage window;     // null in the AppShell
     private final TextArea taOrderMap; //area to show orderMap on the GUI
 
      //Constructor initializes the UI, a title Label, and a TextArea for displaying the orderMap.
@@ -37,11 +40,24 @@ public class OrderDashboard {
         taOrderMap.setEditable(false);
         taOrderMap.setStyle(UIStyle.textFieldStyle);
 
-        VBox vbox = new VBox(10,laTitle, taOrderMap);
-        vbox.setAlignment(Pos.TOP_CENTER);
-        vbox.setStyle(UIStyle. rootStyleGray);
+        root = new VBox(10,laTitle, taOrderMap);
+        root.setAlignment(Pos.TOP_CENTER);
+        root.setStyle(UIStyle. rootStyleGray);
+    }
 
-        Scene scene = new Scene(vbox, WIDTH, HEIGHT);
+    /** Returns the dashboard's layout. The AppShell shows it as a page. */
+    public Parent getRoot() {
+        return root;
+    }
+
+    /**
+     * Shows the dashboard in a window of its own.
+     *
+     * @param window the window to use
+     */
+    public void start(Stage window) {
+        this.window = window;
+        Scene scene = new Scene(root, WIDTH, HEIGHT);
         window.setScene(scene);
         window.setTitle("🛒Order Dashboard");
 
@@ -62,8 +78,15 @@ public class OrderDashboard {
     /**
      * Sets the order map with new data and refreshes the display.
      * This method is called by OrderHub when order states are updated.
+     *
+     * OrderHub removes collected orders on its own timer thread, but JavaFX controls may only be
+     * changed on the JavaFX thread, so a call from any other thread is passed over to it.
      */
     public void setOrderMap(TreeMap<Integer, OrderState> om) {
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(() -> setOrderMap(om));
+            return;
+        }
         orderMap.clear(); // Clears the current map to replace it with the new data.
         orderMap.putAll(om);// Adds all new order data to the map.
         displayOrderMap();// Updates the display with the new order map.
@@ -93,14 +116,11 @@ public class OrderDashboard {
         return sb.toString();
     }
 
-    /** Returns this dashboard's window, so it can be positioned next to the other staff windows. */
-    public Stage getWindow() {
-        return window;
-    }
-
-    /** Closes the window and stops receiving orders, e.g. when the employee logs out. */
+    /** Closes the window, if it has its own, and stops receiving orders, e.g. when the employee logs out. */
     public void close() {
         OrderHub.getOrderHub().unregisterOrderDashboard(this);
-        window.close();
+        if (window != null) {
+            window.close();
+        }
     }
 }

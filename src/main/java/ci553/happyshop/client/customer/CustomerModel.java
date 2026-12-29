@@ -48,6 +48,8 @@ public class CustomerModel {
                  // Textual representation of the generated receipt after checkout,
                 // used for display in the Receipt page
 
+    public Runnable onUpdated = () -> { }; // also told about every change, e.g. the AppShell's basket count
+
     private final Session session; // who is signed in to this customer window
 
     /** Creates a model with nobody signed in, e.g. for tests that do not need an account. */
@@ -361,10 +363,16 @@ public class CustomerModel {
         }
         cusView.update(searchResultImageName, searchResultProductText,
                 List.copyOf(searchResults), selectedProduct, trolleyContentsText, receiptContentsText);
+        onUpdated.run();
     }
      // extra notes:
      //Path.toUri(): Converts a Path object (a file or a directory path) to a URI object.
      //File.toURI(): Converts a File object (a file on the filesystem) to a URI object
+
+    /** Returns how many items are in the trolley, counting every unit: 2 TVs and 1 USB drive is 3. */
+    public int getItemCount() {
+        return trolley.getProducts().stream().mapToInt(Product::getOrderedQuantity).sum();
+    }
 
     //for test
     public Trolley getTrolley() {

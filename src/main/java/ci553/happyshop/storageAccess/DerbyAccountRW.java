@@ -12,6 +12,9 @@ import java.sql.SQLException;
 
 /**
  * Stores accounts in the Derby database.
+ *
+ * Exception handling note: DerbyRW handles SQL errors locally by printing them. This class
+ * throws AccountStorageException instead, because a hidden error would look like a wrong password.
  */
 public class DerbyAccountRW implements AccountRW {
 
@@ -24,6 +27,8 @@ public class DerbyAccountRW implements AccountRW {
             "CHECK (role IN ('CUSTOMER', 'EMPLOYEE'))" +
             ")";
 
+    private static final String DUPLICATE_KEY = "23505"; // standard SQL code: this primary key already exists
+
     private final String dbURL;
 
     /**
@@ -33,24 +38,22 @@ public class DerbyAccountRW implements AccountRW {
         this.dbURL = dbURL;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Account findByUsername(String username) {
         String sql = "SELECT * FROM AccountTable WHERE username = ?";
         try (Connection conn = DriverManager.getConnection(dbURL);
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, username);
+            stmt.setString(1, username); // a parameter is only ever data, which prevents SQL injection
             try (ResultSet rs = stmt.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
-                return new Account(rs.getString("username"), rs.getString("passwordHash"),
-                        rs.getString("salt"), Role.valueOf(rs.getString("role")));
+                return rs.next() ? mapRowToAccount(rs) : null;
             }
         } catch (SQLException e) {
             throw new AccountStorageException("Could not read the account", e);
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean insertAccount(Account account) {
         String sql = "INSERT INTO AccountTable (username, passwordHash, salt, role) VALUES (?, ?, ?, ?)";
@@ -63,10 +66,16 @@ public class DerbyAccountRW implements AccountRW {
             stmt.executeUpdate();
             return true;
         } catch (SQLException e) {
-            if ("23505".equals(e.getSQLState())) { // the username (primary key) already exists
+            if (DUPLICATE_KEY.equals(e.getSQLState())) {
                 return false;
             }
             throw new AccountStorageException("Could not save the account", e);
         }
+    }
+
+    /** Builds an Account from the current row, like mapRowToProduct() in DerbyRW. */
+    private Account mapRowToAccount(ResultSet rs) throws SQLException {
+        return new Account(rs.getString("username"), rs.getString("passwordHash"),
+                rs.getString("salt"), Role.valueOf(rs.getString("role")));
     }
 }

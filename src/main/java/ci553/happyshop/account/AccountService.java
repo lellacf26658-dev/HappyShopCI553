@@ -2,62 +2,76 @@ package ci553.happyshop.account;
 
 import ci553.happyshop.storageAccess.AccountRW;
 
-import java.util.Locale;
-
 /**
- * The rules for signing in and creating accounts. It knows nothing about the screen.
+ * Signs users in and creates accounts. It knows nothing about the screen: problems are
+ * reported by throwing exceptions, and LoginModel decides how to show them.
+ *
+ * What makes a username or password acceptable is decided by {@link AccountRules}.
  */
 public class AccountService {
-    public static final int MIN_USERNAME_LENGTH = 3;
-    public static final int MAX_USERNAME_LENGTH = 20;
-    public static final int MIN_PASSWORD_LENGTH = 8;
-    public static final int MAX_PASSWORD_LENGTH = 64;
-
     private final AccountRW accountRW;
     private final PasswordHasher hasher;
 
-    /** Both dependencies are injected, so tests can use an in-memory store and a fast hasher. */
+    /**
+     * Both dependencies are injected, so tests can use an in-memory store and a fast hasher.
+     *
+     * @param accountRW where accounts are saved
+     * @param hasher    turns passwords into salted hashes
+     */
     public AccountService(AccountRW accountRW, PasswordHasher hasher) {
         this.accountRW = accountRW;
         this.hasher = hasher;
     }
 
     /**
-     * Creates a CUSTOMER account. There is no role parameter, so a caller cannot ask for EMPLOYEE.
+     * Creates and saves a CUSTOMER account.
+     * There is no role parameter, so no caller can ask for an EMPLOYEE.
+     *
+     * @param username the username as typed
+     * @param password the password as typed; only its salted hash is saved
+     * @return the saved account
+     * @throws InvalidUsernameException if the username breaks a rule
+     * @throws InvalidPasswordException if the password breaks a rule
+     * @throws UsernameTakenException   if the username already exists
      */
     public Account createAccount(String username, String password)
             throws InvalidUsernameException, InvalidPasswordException, UsernameTakenException {
-        if (username == null || username.isBlank()) {
-            throw new InvalidUsernameException("Please enter a username.");
-        }
-        String name = username.trim().toLowerCase(Locale.ROOT); // "Anna" and "anna" are the same user
-        if (name.length() < 3 || name.length() > 20 || !name.matches("[a-z0-9_]+")) {
-            throw new InvalidUsernameException("Username must be 3 to 20 letters, numbers or underscores.");
-        }
-        if (password == null || password.isBlank()) {
-            throw new InvalidPasswordException("Please enter a password.");
-        }
-        if (password.length() < 8 || password.length() > 64) {
-            throw new InvalidPasswordException("Password must be 8 to 64 characters long.");
-        }
+        String name = username == null ? "" : AccountRules.normaliseUsername(username);
+        AccountRules.checkUsername(name);
+        AccountRules.checkPassword(password);
+
         String salt = hasher.generateSalt();
         Account account = new Account(name, hasher.hash(password, salt), salt, Role.CUSTOMER);
-        // insertAccount() refuses duplicates itself, so two windows cannot both take the same username
+
+        // Saving is what checks for duplicates. Looking first and saving afterwards would leave
+        // a gap in which another window could take the same username.
         if (!accountRW.insertAccount(account)) {
             throw new UsernameTakenException("That username is already taken.");
         }
         return account;
     }
 
-    /** Returns the matching account, or throws if the username or password is wrong. */
+    /**
+     * Finds the account that matches a username and password.
+     *
+     * @param username the username as typed
+     * @param password the password as typed
+     * @return the matching account
+     * @throws InvalidCredentialsException if either is wrong or missing
+     */
     public Account signIn(String username, String password) throws InvalidCredentialsException {
         if (username == null || password == null) {
-            throw new InvalidCredentialsException("Wrong username or password.");
+            throw wrongDetails();
         }
-        Account account = accountRW.findByUsername(username.trim().toLowerCase(Locale.ROOT));
+        Account account = accountRW.findByUsername(AccountRules.normaliseUsername(username));
         if (account == null || !hasher.matches(password, account.getSalt(), account.getPasswordHash())) {
-            throw new InvalidCredentialsException("Wrong username or password.");
+            throw wrongDetails();
         }
         return account;
+    }
+
+    /** One message for every failed sign-in, so it never reveals which usernames exist. */
+    private static InvalidCredentialsException wrongDetails() {
+        return new InvalidCredentialsException("Wrong username or password.");
     }
 }

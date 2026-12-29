@@ -17,10 +17,12 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The CustomerView is separated into two sections by a line :
@@ -38,6 +40,10 @@ public class CustomerView  {
     private final int HEIGHT = UIStyle.customerWinHeight;
     private final int COLUMN_WIDTH = WIDTH / 2 - 10;
 
+    // A heart shape, drawn rather than typed because fonts show the heart character differently
+    private static final String HEART_SHAPE =
+            "M8 14 L2 8 C-1 5 1 1 4.5 1 C6.3 1 7.4 2 8 3 C8.6 2 9.7 1 11.5 1 C15 1 17 5 14 8 Z";
+
     private HBox hbRoot; // Top-level layout manager
     private VBox vbTrolleyPage;  //vbTrolleyPage and vbReceiptPage will swap with each other when need
     private VBox vbReceiptPage;
@@ -49,6 +55,7 @@ public class CustomerView  {
     private ListView<Product> lvSearchResults; // shows every product found by the last search
     private boolean updatingFromModel = false; // true while update() refreshes the list, so selection
                                                // changes made by the program are not sent back to the model
+    private Set<String> wishlistIds = Set.of(); // products whose hearts are filled
     private ImageView ivProduct; //image area in searchPage
     private Label lbProductText;//product text info in searchPage
     private TextArea taTrolley; //in trolley Page
@@ -93,7 +100,7 @@ public class CustomerView  {
         viewWindow=window;// Sets viewWindow to this window for future reference and management.
     }
 
-    /** Creates the bar across the top showing who is signed in, with a "Log out" button. */
+    /** Creates the bar across the top showing who is signed in, with the account pages and "Log out". */
     private HBox createUserBar() {
         Label laUser = new Label("Signed in as " + username);
         laUser.setStyle(UIStyle.loginLabelStyle);
@@ -103,11 +110,42 @@ public class CustomerView  {
 
         Region space = new Region(); // pushes the button to the right
         HBox.setHgrow(space, Priority.ALWAYS);
-        HBox hbUserBar = new HBox(10, laUser, space, btnLogout);
+        HBox hbUserBar = new HBox(8, laUser, space,
+                createPageButton("Wishlist", AccountPage.WISHLIST),
+                createPageButton("Orders", AccountPage.ORDERS),
+                createPageButton("Account", AccountPage.ACCOUNT),
+                btnLogout);
         hbUserBar.setAlignment(Pos.CENTER_LEFT);
         hbUserBar.setMinHeight(UIStyle.userBarHeight);
         hbUserBar.setStyle(UIStyle.userBarStyle);
         return hbUserBar;
+    }
+
+    /** Creates a button that opens one of the account pages. */
+    private Button createPageButton(String text, AccountPage page) {
+        Button button = new Button(text);
+        button.setStyle(UIStyle.buttonStyle);
+        button.setOnAction(e -> cusController.openPage(page));
+        return button;
+    }
+
+    /** Creates the heart for one search result: filled if the product is in the wishlist. */
+    private Button createHeartButton(Product product) {
+        boolean inWishlist = wishlistIds.contains(product.getProductId());
+        SVGPath heart = new SVGPath();
+        heart.setContent(HEART_SHAPE);
+        heart.setStroke(Color.web("#2b2b2b"));
+        heart.setFill(inWishlist ? Color.web("#2b2b2b") : Color.TRANSPARENT);
+
+        String description = inWishlist ? "Remove from wishlist" : "Add to wishlist";
+        Button btnHeart = new Button();
+        btnHeart.setGraphic(heart);
+        btnHeart.setStyle(UIStyle.heartBtnStyle);
+        btnHeart.setMinWidth(Region.USE_PREF_SIZE);
+        btnHeart.setTooltip(new Tooltip(description));
+        btnHeart.setAccessibleText(description); // the button has no text for a screen reader to read
+        btnHeart.setOnAction(e -> cusController.clickHeart(product.getProductId()));
+        return btnHeart;
     }
 
     private VBox createSearchPage() {
@@ -148,7 +186,12 @@ public class CustomerView  {
                     }
                     Label laPro = new Label(String.format("%s  %s\n£%.2f",
                             product.getProductId(), product.getProductDescription(), product.getUnitPrice()));
-                    setGraphic(new HBox(8, ivPro, laPro));
+                    laPro.setMaxWidth(Double.MAX_VALUE);
+                    HBox.setHgrow(laPro, Priority.ALWAYS); // pushes the heart to the right
+                    HBox row = new HBox(8, ivPro, laPro, createHeartButton(product));
+                    row.setAlignment(Pos.CENTER_LEFT);
+                    setGraphic(row);
+                    setPrefWidth(0); // fit the list, so a long description never pushes the heart out of view
                 }
             }
         });
@@ -281,7 +324,28 @@ public class CustomerView  {
         if (!receipt.equals("")) {
             showTrolleyOrReceiptPage(vbReceiptPage);
             taReceipt.setText(receipt);
+        } else {
+            showTrolleyOrReceiptPage(vbTrolleyPage); // e.g. a wishlist product was added while the receipt was open
         }
+    }
+
+    /**
+     * Fills the hearts of the products in the wishlist and empties the others.
+     *
+     * @param productIds the IDs of the products in the wishlist
+     */
+    public void updateHearts(Set<String> productIds) {
+        wishlistIds = productIds;
+        lvSearchResults.refresh(); // redraws the rows that are on screen
+    }
+
+    /**
+     * Shows a message in place of the product details, e.g. asking a guest to sign in.
+     *
+     * @param message the message to show
+     */
+    public void showMessage(String message) {
+        lbProductText.setText(message);
     }
 
     // Replaces the last child of hbRoot with the specified page.
